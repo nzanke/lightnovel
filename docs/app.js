@@ -1,4 +1,4 @@
-let D, view = "rank", sortKey = "score";
+let D, view = "rank", sortKey = "score", sortDir = -1;
 let showImg = false;
 try { showImg = localStorage.getItem("ln-img") === "1"; } catch (e) {}
 const $ = (id) => document.getElementById(id);
@@ -27,7 +27,15 @@ fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
 });
 document.querySelectorAll("#nav a").forEach(a => a.onclick = (e) => { view = a.dataset.v; });
 window.onhashchange = () => { view = (location.hash || "#rank").slice(1); render(); };
-document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { sortKey = b.dataset.k; render(); });
+const TEXTKEYS = ["t", "a", "f"];
+document.querySelectorAll("th.so").forEach(th => {
+  th.insertAdjacentHTML("beforeend", '<i class="sic">⇅</i>');
+  th.onclick = () => {
+    const k = th.dataset.k;
+    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = TEXTKEYS.includes(k) ? 1 : -1; }
+    render();
+  };
+});
 ["month", "label", "award", "newonly"].forEach(id => $(id).onchange = render);
 $("q").oninput = render;
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
@@ -38,10 +46,22 @@ function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if 
 $("close").onclick = () => $("series").close();
 $("series").onclick = (e) => { if (e.target === $("series")) $("series").close(); };
 
-function val(b, k) { return k === "max" ? (b.new ? 1 : D.series[b.s].max) : (b[k] ?? -1); }
+function val(b, k) {
+  if (k === "v") return b.new ? 1 : (b.v ?? 0);
+  if (k === "t") return b.t; if (k === "a") return b.a; if (k === "f") return b.f;
+  return b[k] ?? -1;
+}
+function cmp(a, b) {
+  const x = val(a, sortKey), y = val(b, sortKey);
+  const d = typeof x === "string" ? x.localeCompare(y, "ja") : x - y;
+  return d * sortDir || ((b.score || 0) - (a.score || 0));
+}
 function render() {
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.v === view));
-  document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.k === sortKey));
+  document.querySelectorAll("th.so").forEach(th => {
+    const on = th.dataset.k === sortKey; th.classList.toggle("on", on);
+    th.querySelector(".sic").textContent = on ? (sortDir < 0 ? "↓" : "↑") : "⇅";
+  });
   const m = $("month").value, si = $("month").selectedIndex;
   $("prev").disabled = si >= $("month").options.length - 1; $("next").disabled = si <= 0;
   const [y, mo] = m.split("-");
@@ -58,7 +78,7 @@ function render() {
   if ($("newonly").checked) xs = xs.filter(b => b.new);
   const nf = [cs.length, q, $("label").value, $("award").checked, $("newonly").checked].filter(Boolean).length;
   $("fcount").textContent = nf ? nf : ""; $("fbtn").classList.toggle("act", nf > 0);
-  xs = [...xs].sort((a, b) => (val(b, sortKey) - val(a, sortKey)) || ((b.score || 0) - (a.score || 0)));
+  xs = [...xs].sort(cmp);
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));
   heatTable = mkHeat(all);
   $("ibtn").classList.toggle("act", showImg); $("ibtn").setAttribute("aria-pressed", showImg);
