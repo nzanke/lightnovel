@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&text=%E3%83%A9%E3%83%8E%E3%83%99%E6%B3%A8%E7%9B%AE%E5%BA%A6%E3%83%A9%E3%83%B3%E3%82%AD%E3%83%B3%E3%82%B0&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612111630">
+<link rel="stylesheet" href="style.css?v=202612111635">
 <script data-goatcounter="https://nzanke.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -40,14 +40,14 @@
     <label class="chk"><input type="checkbox" id="newonly"> 新シリーズ</label>
     <button id="freset" class="freset">解除</button>
   </div>
-  <div class="gwrap"><table class="g"><thead><tr>
-    <th class="g-n">順位</th><th class="g-t">作品</th><th class="g-a">著者</th><th class="g-c">Amazon<br><small>評価数</small></th><th class="g-c">読メ<br><small>登録数</small></th><th class="g-p">注目度<br><small>Pt</small></th><th class="g-f">判型</th>
-  </tr></thead><tbody id="list"></tbody></table></div>
+  <div class="gwrap"><table class="g"><colgroup><col class="c-n"><col class="c-t"><col class="c-a"><col class="c-c"><col class="c-s"><col class="c-c"><col class="c-c"><col class="c-p"><col class="c-f"></colgroup><thead><tr>
+    <th class="g-n" rowspan="2">順位</th><th class="g-t" rowspan="2">作品</th><th class="g-a" rowspan="2">著者</th><th class="g-h" colspan="2">Amazon</th><th class="g-h" colspan="2">読書メーター</th><th class="g-p" rowspan="2">注目度<br><small>Pt</small></th><th class="g-f" rowspan="2">判型</th>
+  </tr><tr><th class="g-c">レビュー数</th><th class="g-s">スコア</th><th class="g-c">レビュー数</th><th class="g-c">登録数</th></tr></thead><tbody id="list"></tbody></table></div>
   <div class="gal" id="gal" hidden></div>
   <p class="note" id="count"></p>
 </div>
 <dialog id="series"><div id="sbody"></div><button id="close" class="w-trend" autofocus>閉じる</button></dialog>
 <footer class="foot">書誌は<a href="https://ranobe-mori.net/">ラノベの杜</a>、評価はAmazon・<a href="https://bookmeter.com/">読書メーター</a>から毎月取得しています。注目度Pt＝Amazonの評価数＋読書メーターの登録数。表紙は国立国会図書館サーチ・Amazonの書影です。</footer>
-<script src="app.js?v=202612111630"></script>
+<script src="app.js?v=202612111635"></script>
 </body>
 </html>
