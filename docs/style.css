@@ -309,3 +309,6 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
   .dbtn{gap:4px}
   .dday{order:3;width:100%}
 }
+/* 月の行の部品は四角に */
+.dctl button,.dctl select,.pbtn{border-radius:var(--r-sm)}
+#fbtn span:not(:empty){border-radius:var(--r-sm)}
