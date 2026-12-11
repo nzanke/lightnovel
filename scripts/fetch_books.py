@@ -33,8 +33,10 @@ def clean(s): return html.unescape(TAG.sub("", s)).strip()
 def from_month(y, m):
     try:
         h = get(f"https://ranobe-mori.net/{y}/{m:02d}/").decode("utf-8", "ignore")
-    except Exception:
-        return []
+    except urllib.error.HTTPError as e:
+        if e.code == 404: return []  # まだページのない先の月
+        raise
+    # 読み込みに失敗した月を黙って0冊にしない（get が3回やり直したうえで失敗したら止まる）
     out = []
     # レーベルごとの見出し（h2）で区切る
     for sec in re.split(r'<h2 id="a\d+" class="entry-header">', h)[1:]:
@@ -67,6 +69,7 @@ def main():
         last = today.month + 3 if y == today.year else 12
         for m in range(1, min(last, 12) + 1):
             rows = from_month(y, m); print(y, m, "月別", len(rows)); books += rows; time.sleep(1)
+            if not rows and (y, m) <= (today.year, today.month): raise SystemExit(f"{y}年{m}月が0冊でした。ラノベの杜のページを確かめてください")
     if today.month >= 10:  # 翌年の予定分
         for m in range(1, today.month - 9 + 1):
             rows = from_month(today.year + 1, m); print(today.year + 1, m, "月別", len(rows)); books += rows
