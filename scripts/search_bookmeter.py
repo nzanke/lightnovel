@@ -10,7 +10,7 @@ today = datetime.date.today().isoformat()
 def norm(s): return re.sub(r"[\s　・、。,.!?！？～〜―\-‐「」『』【】（）()\[\]]", "", unicodedata.normalize("NFKC", s)).lower()
 def num(pat, h):
     m = re.search(pat, h, re.S); return int(m.group(1)) if m else None
-todo = [i for i, v in db.items() if v.get("missing") and not v.get("searched") and i in books]
+todo = [i for i, v in db.items() if v.get("missing") and (os.environ.get("RETRY") or not v.get("searched")) and i in books]
 if LIMIT: todo = todo[:LIMIT]
 ok = ng = 0
 with sync_playwright() as pw:
@@ -21,7 +21,8 @@ with sync_playwright() as pw:
         # 照合する文字列：巻数があれば巻数の数字まで（別の巻と取り違えないように）、なければ頭16文字
         nt = norm(title); mv = re.match(r"^(.*?\d+)", nt)
         key = mv.group(1) if mv and len(mv.group(1)) >= 4 else nt[:16]
-        for q in [f"{title} {author}", title]:
+        base = re.sub(r"[\s　]*[（(]?[0-9０-９]+[）)]?([\s　].*)?$", "", title).strip() or title
+        for q in [f"{base} {author}", base, title]:
             pg.goto("https://bookmeter.com/search?keyword=" + __import__("urllib.parse").parse.quote(q), timeout=30000)
             pg.wait_for_timeout(3500)
             cands = pg.evaluate("""() => [...document.querySelectorAll("a[href*='/books/']")].filter(a => /\\/books\\/\\d+/.test(a.getAttribute('href'))).map(a => ({href: a.getAttribute('href'), text: (a.closest('li') || a.parentElement).innerText || a.innerText}))""")
@@ -35,7 +36,8 @@ with sync_playwright() as pw:
             bid = found.rstrip("/").rsplit("/", 1)[-1]
             pg.goto("https://bookmeter.com/books/" + bid, timeout=30000); pg.wait_for_timeout(2000); h = pg.content()
             db[i] = {"id": bid, "reg": num(r'bm-details-side__pickup">(\d+)', h), "rev": num(r'感想・レビュー\s*</[^>]+>\s*<[^>]+>\s*(\d+)', h),
-                     "pct": num(r'supplement__value average">(\d+)', h), "fetched": today, "via": "search"}
+                     "pct": num(r'supplement__value average">(\d+)', h), "fetched": today, "via": "search",
+                     "asin": (re.search(r"amazon\.co\.jp/dp/([A-Z0-9]{10})", h) or [None, None])[1]}
             ok += 1; print("見つけた", i, title[:30], "→", bid, db[i]["reg"])
         else:
             db[i]["searched"] = today; ng += 1; print("見つからない", i, title[:30], "候補", len(cands))

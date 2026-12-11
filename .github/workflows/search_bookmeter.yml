@@ -15,7 +15,9 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - name: 件数の上限
-        run: echo "LIMIT=$(grep -o 'LIMIT=[0-9]*' trigger/search.txt | cut -d= -f2)" >> $GITHUB_ENV
+        run: |
+          echo "LIMIT=$(grep -o 'LIMIT=[0-9]*' trigger/search.txt | cut -d= -f2)" >> $GITHUB_ENV
+          grep -q RETRY trigger/search.txt && echo "RETRY=1" >> $GITHUB_ENV || true
       - run: python scripts/search_bookmeter.py
       - run: python scripts/build.py
       - run: |

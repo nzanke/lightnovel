@@ -26,6 +26,7 @@ for n, i in enumerate(todo):
             db[i] = {"id": r.geturl().rsplit("/", 1)[-1], "reg": num(r'bm-details-side__pickup">(\d+)', h),
                      "rev": num(r'感想・レビュー\s*</[^>]+>\s*<[^>]+>\s*(\d+)', h),
                      "pct": num(r'supplement__value average">(\d+)', h), "fetched": today,
+                     "asin": (re.search(r"amazon\.co\.jp/dp/([A-Z0-9]{10})", h) or [None, None])[1],
                      **({"via": "search"} if db.get(i, {}).get("via") == "search" else {})}
             ok += 1; break
         except urllib.error.HTTPError as e:
