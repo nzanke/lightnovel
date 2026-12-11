@@ -23,7 +23,7 @@ fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
   $("cats").innerHTML = d.cats.map(c => `<button class="cat${c.startsWith("一般") ? "" : " on"}" data-c="${c}">${c}</button>`).join("");
   document.querySelectorAll("#cats .cat").forEach(b => b.onclick = () => { b.classList.toggle("on"); render(); });
   view = (location.hash || "#rank").slice(1);
-  if (!["rank", "new"].includes(view)) view = "rank";
+  if (!["rank", "new", "early"].includes(view)) view = "rank";
   render();
 });
 document.querySelectorAll("#nav a").forEach(a => a.onclick = (e) => { view = a.dataset.v; });
@@ -72,6 +72,7 @@ function render() {
   const all = D.books.filter(b => b.d.startsWith(m));
   let xs = all;
   if (view === "new") xs = xs.filter(b => b.new);
+  if (view === "early") xs = xs.filter(b => b.new || (b.v != null && b.v <= 3));
   const q = $("q").value.trim().toLowerCase();
   if (q) xs = xs.filter(b => (b.t + " " + b.a + " " + b.i).toLowerCase().includes(q));
   const cs = [...document.querySelectorAll("#cats .cat.on")].map(b => b.dataset.c);
