@@ -19,17 +19,20 @@ with sync_playwright() as pw:
         b = books[i]; title = re.sub(r"^【[^】]*】", "", b["title"]); author = b["author"].split("　")[0]
         found = None
         # 照合する文字列：巻数があれば巻数の数字まで（別の巻と取り違えないように）、なければ頭16文字
+        akey = norm(author)[:2]  # 著者名の頭2文字も一致させる（漫画版との取り違えを防ぐ）
         nt = norm(title); mv = re.match(r"^(.*?\d+)", nt)
         key = mv.group(1) if mv and len(mv.group(1)) >= 4 else nt[:16]
         base = re.sub(r"[\s　]*[（(]?[0-9０-９]+[）)]?([\s　].*)?$", "", title).strip() or title
-        for q in [i, f"{base} {author}", base]:  # ISBN-13 → 巻数を外した書名＋著者 → 書名
+        vm = re.search(r"([0-9０-９]+)[）)]?([\s　].*)?$", title)
+        vq = [f"{base} ({int(unicodedata.normalize('NFKC', vm.group(1)))})"] if vm else []
+        for q in [i] + vq + [f"{base} {author}", base]:  # ISBN-13 → 読書メーター式の「書名 (巻)」 → 書名＋著者 → 書名
             pg.goto("https://bookmeter.com/search?keyword=" + __import__("urllib.parse").parse.quote(q), timeout=30000)
             pg.wait_for_timeout(3500)
             cands = pg.evaluate("""() => [...document.querySelectorAll("a[href*='/books/']")].filter(a => /\\/books\\/\\d+/.test(a.getAttribute('href'))).map(a => { const box = a.closest('li') || a.parentElement; const full = [...box.querySelectorAll('img[alt], [title]')].map(e => e.getAttribute('alt') || e.getAttribute('title')).join(' '); return {href: a.getAttribute('href'), text: full + ' ' + (box.innerText || '')}; })""")
             for c in cands:
                 if not c["href"] or "/books/new" in c["href"]: continue
                 head = norm(c["text"].split("\n")[0]) if c["text"] else ""
-                if key and key in norm(c["text"]):
+                if key and key in norm(c["text"]) and (not akey or akey in norm(c["text"])):
                     found = c["href"]; break
             if found: break
         if found:
