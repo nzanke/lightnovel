@@ -29,8 +29,17 @@ async function searchAmazon(b) {
     const doc = new DOMParser().parseFromString(h, "text/html");
     for (const it of doc.querySelectorAll('[data-component-type="s-search-result"][data-asin]')) {
       const asin = it.getAttribute("data-asin"), txt = it.textContent || "";
-      if (!asin || /Kindle版|Audible/.test(it.querySelector("h2")?.parentElement?.parentElement?.textContent || "") && !/文庫|単行本/.test(txt)) continue;
-      if (norm(txt).includes(norm(title).slice(0, 12))) return {asin};
+      if (!asin) continue;
+      // 形式の欄に紙の本の表記があるものだけ（Kindle版・オーディオブックは除く）
+      const formats = [...it.querySelectorAll("a, span")].map(e => (e.textContent || "").trim()).filter(x => /^(文庫|単行本|新書|ペーパーバック|単行本（ソフトカバー）|Kindle版|Kindle版 \(電子書籍\)|Audible版)$/.test(x));
+      const paper = formats.some(x => !/Kindle|Audible/.test(x));
+      if (!paper) continue;
+      if (norm(txt).includes(norm(title).slice(0, 12))) {
+        // 紙の形式のリンクに別の商品番号が付いていれば、そちらを使う
+        const link = [...it.querySelectorAll("a")].find(a => /^(文庫|単行本|新書|ペーパーバック)/.test((a.textContent || "").trim()) && /\/dp\/[A-Z0-9]{10}/.test(a.getAttribute("href") || ""));
+        const m = link && link.getAttribute("href").match(/\/dp\/([A-Z0-9]{10})/);
+        return {asin: m ? m[1] : asin};
+      }
     }
     await sleep(2500);
   }
@@ -70,13 +79,16 @@ async function save(token, db) {
   try { prev = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/${PATH}?t=${Date.now()}`)).json(); } catch (e) {}
   let todo = targets.filter(i => /^978\d{10}$/.test(i) && (prev[i]?.fetched || "").slice(0, 7) !== ym);
   if (mode === "test") todo = targets.filter(i => /^978\d{10}$/.test(i)).slice(0, 5);
+  // 読書メーターで見つけた紙の本の商品番号
+  const bamOf = {};
+  try { for (const b of (await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/data.json?t=${Date.now()}`)).json()).books) if (b.bam) bamOf[b.isbn] = b.bam; } catch (e) {}
   // 探し直し：ISBNで見つからなかった本だけ（fixtest は5冊・保存しない）
   const fixing = mode === "fix" || mode === "fixtest";
   let info = {};
   if (fixing) {
     const d = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/data.json?t=${Date.now()}`)).json();
     for (const b of d.books) info[b.isbn] = b;
-    todo = Object.keys(prev).filter(i => prev[i].missing && info[i] && (!prev[i].searched || info[i].bam));
+    todo = Object.keys(prev).filter(i => info[i] && ((prev[i].missing && (!prev[i].searched || info[i].bam)) || (prev[i].via === "search" && info[i].bam && prev[i].asin !== info[i].bam)));
     if (mode === "fixtest") todo = todo.slice(0, 5);
   }
   const db = {}; let ok = 0, miss = 0;
@@ -92,7 +104,7 @@ async function save(token, db) {
         else if (!f.asin) r = {missing: true, searched: true};
         else { await sleep(2000); r = {...(await readAmazon(i, f.asin)), asin: f.asin, via: "search"}; }
       } else {
-        const known = prev[i]?.via === "search" ? prev[i].asin : null;  // 探し直して見つけた本は、そのページを直接読む
+        const known = bamOf[i] || (prev[i]?.via === "search" ? prev[i].asin : null);  // 紙の本の番号がわかっていれば、そのページを直接読む
         r = {...(await readAmazon(i, known)), ...(known ? {asin: known, via: "search"} : {})};
       }
     } catch (e) { r = {error: String(e).slice(0, 80)}; }

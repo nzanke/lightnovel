@@ -116,7 +116,7 @@ def main():
         used[s["id"]] = s
         out_books.append({
             "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
-            "asin": a.get("asin") or r.get("asin") or isbn10(b["isbn"]),
+            "asin": r.get("asin") or a.get("asin") or isbn10(b["isbn"]),  # 読書メーターの番号（紙の本）を優先
             "v": v, "sh": False, "s": s["id"], "aw": b["note"] if b["note"].startswith("[") else "",
             "new": v == 1 and not b["reissue"],
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"), "bam": r.get("asin"),
