@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         for q in [i, f"{base} {author}", base]:  # ISBN-13 → 巻数を外した書名＋著者 → 書名
             pg.goto("https://bookmeter.com/search?keyword=" + __import__("urllib.parse").parse.quote(q), timeout=30000)
             pg.wait_for_timeout(3500)
-            cands = pg.evaluate("""() => [...document.querySelectorAll("a[href*='/books/']")].filter(a => /\\/books\\/\\d+/.test(a.getAttribute('href'))).map(a => ({href: a.getAttribute('href'), text: (a.closest('li') || a.parentElement).innerText || a.innerText}))""")
+            cands = pg.evaluate("""() => [...document.querySelectorAll("a[href*='/books/']")].filter(a => /\\/books\\/\\d+/.test(a.getAttribute('href'))).map(a => { const box = a.closest('li') || a.parentElement; const full = [...box.querySelectorAll('img[alt], [title]')].map(e => e.getAttribute('alt') || e.getAttribute('title')).join(' '); return {href: a.getAttribute('href'), text: full + ' ' + (box.innerText || '')}; })""")
             for c in cands:
                 if not c["href"] or "/books/new" in c["href"]: continue
                 head = norm(c["text"].split("\n")[0]) if c["text"] else ""
