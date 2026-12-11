@@ -58,46 +58,74 @@ def load(p):
     p = ROOT / p
     return json.load(open(p)) if p.exists() else {}
 
+REISSUE = re.compile(r"新装版|完全版|文庫版|愛蔵版|上製版|新版|改訂版|合本版|特装版|限定版|特典付[^　 ]*|小冊子付[^　 ]*|ドラマ[ＣC][ＤD]付[^　 ]*|【[^】]*】")
+def tkey(t):
+    """書名の比較用：出し直しの語・記号・空白を除いて正規化"""
+    return re.sub(r"[\s　・、。,.!?！？～〜―\-‐「」『』【】（）()\[\]:：]", "", REISSUE.sub("", nfkc(t))).lower()
+def akey(a):
+    """著者の比較用：最初の名前だけ（原作・イラストなどの添え書きを除く）"""
+    a = re.sub(r"^(原作|原案|著|作|文|脚本)[：:]", "", nfkc(a).strip())
+    a = re.split(r"[\s　]*(?:原作|原案|イラスト|キャラクター原案|キャラクターデザイン|作画|監修|協力|著|訳)[：:]|[／/,、]", a)[0]
+    return re.sub(r"[\s　・]", "", a).lower()
+def cp(x, y):
+    n = 0
+    for c1, c2 in zip(x, y):
+        if c1 != c2: break
+        n += 1
+    return n
+
+def assign_series(rows):
+    """同じ著者で、書名の頭6文字以上（短い書名は丸ごと）が一致する本を同じシリーズとし、発売順に巻数を数える。
+    出し直し（新装版・文庫化など、同じ書名がすでにある本）は数えず、元の本と同じ巻数にする"""
+    rows.sort(key=lambda r: r["date"])
+    by_author = {}
+    for r in rows:
+        t = tkey(r["title"])
+        if not t: continue
+        lst = by_author.setdefault(akey(r["author"]), [])
+        best, bl = None, 0
+        for sr in lst:
+            l = cp(sr["rep"], t)
+            # 同じ著者で、書名の頭6文字以上（短い書名は丸ごと）が一致すれば同じシリーズ
+            ok = l >= min(6, len(sr["rep"]), len(t))
+            if ok and l > bl: best, bl = sr, l
+        if best is None:
+            best = {"rep": t, "titles": {}, "n": 0, "id": f"{akey(r['author'])}|{t[:12]}", "name": r["title"], "label": r["label"], "author": r["author"], "first": r["date"]}
+            lst.append(best)
+        if t in best["titles"]:
+            r["vol"] = best["titles"][t]; r["reissue"] = True
+        else:
+            best["n"] += 1; best["titles"][t] = best["n"]; r["vol"] = best["n"]; r["reissue"] = False
+        r["series"] = best
+    return rows
+
 def main():
     books = [b for b in json.load(open(ROOT / "data/books.json")) if b["label"] not in EXCLUDE_LABEL]
+    hist = [{"date": d, "label": l, "title": t, "author": a, "isbn": "", "note": ""} for d, l, t, a in load("data/history.json") or [] if l not in EXCLUDE_LABEL and not EDITION.search(t)]
     bm, amz = load("data/bookmeter.json"), load("data/amazon.json")
-    vols = load("data/volumes.json")
     over = json.load(open(ROOT / "scripts/volume_overrides.json")) if (ROOT / "scripts/volume_overrides.json").exists() else {}
-    series = {}
+    # 特装版など同時に出た別版は数えない（通常版と同じ巻）
+    for b in books: b["edition"] = bool(EDITION.search(b["title"]))
+    assign_series(hist + [b for b in books if not b["edition"]])
+    out_books, used = [], {}
     for b in books:
-        b["edition"] = bool(EDITION.search(b["title"]))
-        base, v, numbered = parse_title(b["title"])
-        b["short"] = bool(SHORT.search(b["title"]))
-        if not numbered and vols.get(b["isbn"], {}).get("vol"):  # タイトルに巻数がない本は国会図書館の巻次で
-            mv = re.search(r"\d+", nfkc(vols[b["isbn"]]["vol"]))
-            if mv: v = int(mv.group()); numbered = True
-        if b["isbn"] in over: v = int(over[b["isbn"]]); numbered = True  # 手で直す表を最優先
-        if b["short"]: v = None
-        b["vol"] = v
-        k = key(base) + "|" + key(b["author"].split("　")[0])
-        b["skey"] = k
-        s = series.setdefault(k, {"name": base, "author": b["author"], "label": b["label"], "vols": set(), "awards": set(), "first": b["date"], "isbns": []})
-        if v: s["vols"].add(v)
-        if b["note"].startswith("["): s["awards"].add(b["note"])
-        s["first"] = min(s["first"], b["date"])
-        if not b["edition"]: s["isbns"].append(b["isbn"])
-    # 番号なしのタイトルが、番号つきの続巻と同じシリーズなら1巻とみなす（上で key をそろえているので自動で一致する）
-    out_books = []
-    for b in books:
-        if b["edition"] or not any(b["date"].startswith(m) for m in MONTHS): continue
-        s = series[b["skey"]]
+        if b["edition"] or not any(b["date"].startswith(m) for m in MONTHS): continue  # 特装版などは数えも表示もしない
+        s = b["series"]
+        v = int(over[b["isbn"]]) if b["isbn"] in over else b["vol"]  # 手で直す表を最優先
         a, r = amz.get(b["isbn"], {}), bm.get(b["isbn"], {})
+        used[s["id"]] = s
         out_books.append({
-            "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"], "asin": a.get("asin") or r.get("asin") or isbn10(b["isbn"]),
-            "v": b["vol"], "sh": b["short"], "s": b["skey"], "aw": b["note"] if b["note"].startswith("[") else "",
+            "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
+            "asin": a.get("asin") or r.get("asin") or isbn10(b["isbn"]),
+            "v": v, "sh": False, "s": s["id"], "aw": b["note"] if b["note"].startswith("[") else "",
+            "new": v == 1 and not b["reissue"],
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"), "bam": r.get("asin"),
         })
-    used = {b["s"] for b in out_books}
-    out_series = {k: {"n": s["name"], "a": s["author"], "l": s["label"], "max": max(s["vols"]) if s["vols"] else 1,
-                      "aw": sorted(s["awards"]), "f": s["first"]} for k, s in series.items() if k in used}
-    for b in out_books:
-        b["new"] = not b["sh"] and ((b["v"] == 1 and out_series[b["s"]]["f"] == b["d"]) or (b["v"] == 1 and out_series[b["s"]]["max"] == 1))
-        b["score"] = (b["ac"] or 0) + (b["br"] or 0)
+    awards = {}
+    for b in books:
+        if b["note"].startswith("["): awards.setdefault(b["series"]["id"], set()).add(b["note"])
+    out_series = {k: {"n": s["name"], "a": s["author"], "l": s["label"], "max": s["n"], "aw": sorted(awards.get(k, [])), "f": s["first"]} for k, s in used.items()}
+    for b in out_books: b["score"] = (b["ac"] or 0) + (b["br"] or 0)
     (ROOT / "docs").mkdir(exist_ok=True)
     json.dump({"cats": ["ラノベ・文庫", "ラノベ・単行本", "女性向け・文庫", "女性向け・単行本", "ティーンズラブ", "一般・文庫", "一般・単行本", "その他"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
                "months": MONTHS, "books": out_books, "series": out_series},

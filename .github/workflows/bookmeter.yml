@@ -25,9 +25,6 @@ jobs:
       - name: ラノベの杜から書誌を取り込む
         if: github.event_name == 'schedule'
         run: python scripts/fetch_books.py && python scripts/build.py
-      - name: 巻数のない本の巻次を国会図書館で調べる
-        if: github.event_name == 'schedule'
-        run: LIMIT=0 python scripts/fetch_volumes.py
       - run: python scripts/fetch_bookmeter.py
       - name: 見つからなかった本を書名で探し直す
         run: pip install playwright && python -m playwright install --with-deps chromium && LIMIT=0 python scripts/search_bookmeter.py
