@@ -31,12 +31,18 @@ async function amazonSearch(isbn) {
   const h = await res.text();
   if (isCaptcha(h)) return {captcha: true};
   const doc = parse(h);
-  const it = doc.querySelector('[data-component-type="s-search-result"][data-asin]:not([data-asin=""])');
-  return it ? {asin: it.getAttribute("data-asin")} : {};
+  const card = doc.querySelector('[data-component-type="s-search-result"][data-asin]:not([data-asin=""])');
+  if (!card) return {};
+  // 形式のリンク（文庫・単行本・新書・ペーパーバック）に付いた番号を使う。枠全体の番号はKindle版のことがある
+  const link = [...card.querySelectorAll("a[href*='/dp/']")].find(a => /^(文庫|単行本|新書|ペーパーバック|大型本|コミック)/.test((a.textContent || "").trim()));
+  const m = link && (link.getAttribute("href") || "").match(/\/dp\/([A-Z0-9]{10})/);
+  if (m) return {asin: m[1]};
+  // 形式のリンクがない枠は、Kindle版の表記がなければ枠の番号を使う
+  return /Kindle版/.test(card.textContent || "") ? {} : {asin: card.getAttribute("data-asin")};
 }
-// 読書メーターの本のページ（/b/番号 は本のページへ転送される）
-async function bookmeter(code) {
-  const res = await fetch(`https://bookmeter.com/b/${code}`, {credentials: "omit"});
+// 読書メーターの本のページ（/b/番号 は本のページへ転送される。/books/数字 は本のページそのもの）
+async function bookmeter(code, byId) {
+  const res = await fetch(byId ? `https://bookmeter.com/books/${code}` : `https://bookmeter.com/b/${code}`, {credentials: "omit"});
   if (res.status === 404 || !/\/books\/\d+/.test(res.url)) return {missing: true};
   const doc = parse(await res.text());
   const num = (sel) => { const e = doc.querySelector(sel); return e ? +e.textContent.trim() : null; };
@@ -76,7 +82,7 @@ const raw = async (p) => { try { return await (await fetch(`https://raw.githubus
   const pa = await raw("data/amazon.json"), pb = await raw("data/bookmeter.json");
   const ym = new Date().toISOString().slice(0, 7), today = new Date().toISOString().slice(0, 10);
   let todo;
-  if (mode === "retry") todo = targets.filter(i => pa[i]?.missing || pb[i]?.missing || !pa[i] || !pb[i] || (pa[i]?.via === "search" && !pa[i]?.paper));
+  if (mode === "retry") todo = targets.filter(i => pa[i]?.missing || pb[i]?.missing || !pa[i] || !pb[i] || (pa[i]?.via === "search" && !pa[i]?.paper) || pa[i]?.redo);
   else todo = targets.filter(i => (pa[i]?.fetched || "").slice(0, 7) !== ym || (pb[i]?.fetched || "").slice(0, 7) !== ym);
   if (mode === "test") todo = todo.slice(0, 5);
   const A = {}, B = {}; let n = 0, amzOk = 0, bmOk = 0, stop = false;
@@ -89,7 +95,8 @@ const raw = async (p) => { try { return await (await fetch(`https://raw.githubus
     if (stop) return;
     const lines = [];
     try {
-      const bmFirst = bmq(() => bookmeter(isbn10(i)));   // 読書メーター（ISBN-10）は Amazon と同時に始める
+      const knownId = pb[i]?.via === "search" && pb[i]?.id;  // 書名検索で見つけたページは、そのページを直接読む（番号経由の結果で上書きしない）
+      const bmFirst = bmq(() => knownId ? bookmeter(knownId, true) : bookmeter(isbn10(i)));   // 読書メーターは Amazon と同時に始める
       // ── Amazon ──
       const known = pa[i]?.paper ? pa[i].asin : null;  // 紙の本と確かめた番号だけ使う
       let asin = known || isbn10(i), how = known ? "保存済みの番号" : "ISBN-10";
@@ -102,9 +109,9 @@ const raw = async (p) => { try { return await (await fetch(`https://raw.githubus
         lines.push(`Amazon[${how}] ${r.missing ? "見つからない" : `${asin} ★${r.rating} ${r.count}件 ${r.title || ""}`}`);
       }
       // ── 読書メーター ──
-      let b = await bmFirst, bhow = "ISBN-10";
+      let b = await bmFirst, bhow = knownId ? "保存済みのページ" : "ISBN-10";
       if (b.missing && A[i] && !A[i].missing && asin !== isbn10(i)) { b = await bmq(() => bookmeter(asin)); bhow = "商品番号"; }
-      B[i] = b.missing ? {missing: true, fetched: today} : {...b, asin: A[i]?.asin, fetched: today};
+      B[i] = b.missing ? {missing: true, fetched: today} : {...b, asin: knownId ? (pb[i].asin || A[i]?.asin) : A[i]?.asin, fetched: today, ...(knownId ? {via: "search"} : {})};
       if (!b.missing) bmOk++;
       lines.push(`読書メーター[${bhow}] ${b.missing ? "見つからない" : `登録${b.reg} 感想${b.rev} 評価${b.pct}%`}`);
     } catch (e) { lines.push("エラー " + String(e).slice(0, 80)); }
