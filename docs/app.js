@@ -48,7 +48,7 @@ function row(b, n) {
   <div class="meta">${esc(b.a)}${b.i ? "／" + esc(b.i) : ""}　${esc(b.l)}　<time>${b.d}</time></div>
   <div class="nums">
     <span>巻数 <b>${b.v ?? "—"}</b>／<b>${s.max}</b></span>
-    <span>Amazon ${b.ac != null ? `<a href="https://www.amazon.co.jp/dp/${b.asin}" target="_blank" rel="noopener">★<b>${b.ar ?? "—"}</b>（<b>${fmt(b.ac)}</b>件）</a>` : '<span class="na">未取得</span>'}</span>
+    <span>Amazon ${b.ac != null && b.asin ? `<a href="https://www.amazon.co.jp/dp/${b.asin}" target="_blank" rel="noopener">★<b>${b.ar ?? "—"}</b>（<b>${fmt(b.ac)}</b>件）</a>` : '<span class="na">未取得</span>'}</span>
     <span>読書メーター ${b.br != null ? `<a href="https://bookmeter.com/books/${b.bid}" target="_blank" rel="noopener">登録 <b>${fmt(b.br)}</b>・感想 <b>${fmt(b.bv)}</b>・評価 <b>${b.bp ?? "—"}</b>%</a>` : '<span class="na">未取得</span>'}</span>
   </div></div></li>`;
 }

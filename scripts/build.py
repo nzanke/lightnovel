@@ -33,7 +33,7 @@ def parse_title(t):
     return base, v, True
 
 def isbn10(i13):
-    if len(i13) != 13 or not i13.isdigit(): return ""
+    if len(i13) != 13 or not i13.isdigit() or not i13.startswith("978"): return ""  # 979はISBN-10にできない
     b = i13[3:12]; s = sum((10-k)*int(c) for k, c in enumerate(b)); c = (11 - s % 11) % 11
     return b + ("X" if c == 10 else str(c))
 

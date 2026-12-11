@@ -38,8 +38,8 @@ async function save(token, db) {
   const ym = new Date().toISOString().slice(0, 7), today = new Date().toISOString().slice(0, 10);
   let prev = {};
   try { prev = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/${PATH}?t=${Date.now()}`)).json(); } catch (e) {}
-  let todo = targets.filter(i => /^\d{13}$/.test(i) && (prev[i]?.fetched || "").slice(0, 7) !== ym);
-  if (mode === "test") todo = targets.slice(0, 5);
+  let todo = targets.filter(i => /^978\d{10}$/.test(i) && (prev[i]?.fetched || "").slice(0, 7) !== ym);
+  if (mode === "test") todo = targets.filter(i => /^978\d{10}$/.test(i)).slice(0, 5);
   const db = {}; let ok = 0, miss = 0;
   for (let n = 0; n < todo.length; n++) {
     const i = todo[n];

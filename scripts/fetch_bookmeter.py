@@ -12,7 +12,7 @@ def num(pat, h):
 p = ROOT / "data/bookmeter.json"
 db = json.load(open(p)) if p.exists() else {}
 today = datetime.date.today().isoformat()
-targets = [i for i in json.load(open(ROOT / "docs/targets.json")) if len(i) == 13 and i.isdigit()]
+targets = [i for i in json.load(open(ROOT / "docs/targets.json")) if len(i) == 13 and i.isdigit() and i.startswith("978")]  # 979はISBN-10にできない
 todo = [i for i in targets if db.get(i, {}).get("fetched", "")[:7] != today[:7]]  # 今月まだ取っていないもの
 if LIMIT: todo = todo[:LIMIT]
 ok = ng = 0
