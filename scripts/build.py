@@ -38,6 +38,10 @@ def isbn10(i13):
     return b + ("X" if c == 10 else str(c))
 
 CAT = json.load(open(Path(__file__).resolve().parent / "categories.json"))
+def fmt_of(label):
+    c = CAT.get(label, "")
+    if c.endswith("文庫") or "文庫" in label: return "文"
+    return "単"
 def load(p):
     p = ROOT / p
     return json.load(open(p)) if p.exists() else {}
@@ -64,7 +68,7 @@ def main():
         s = series[b["skey"]]
         a, r = amz.get(b["isbn"], {}), bm.get(b["isbn"], {})
         out_books.append({
-            "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"], "asin": isbn10(b["isbn"]),
+            "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"], "asin": isbn10(b["isbn"]),
             "v": b["vol"], "s": b["skey"], "aw": b["note"] if b["note"].startswith("[") else "",
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"),
         })
