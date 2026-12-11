@@ -18,6 +18,9 @@ with sync_playwright() as pw:
     for i in todo:
         b = books[i]; title = re.sub(r"^【[^】]*】", "", b["title"]); author = b["author"].split("　")[0]
         found = None
+        # 照合する文字列：巻数があれば巻数の数字まで（別の巻と取り違えないように）、なければ頭16文字
+        nt = norm(title); mv = re.match(r"^(.*?\d+)", nt)
+        key = mv.group(1) if mv and len(mv.group(1)) >= 4 else nt[:16]
         for q in [f"{title} {author}", title]:
             pg.goto("https://bookmeter.com/search?keyword=" + __import__("urllib.parse").parse.quote(q), timeout=30000)
             pg.wait_for_timeout(3500)
@@ -25,7 +28,7 @@ with sync_playwright() as pw:
             for c in cands:
                 if not c["href"] or "/books/new" in c["href"]: continue
                 head = norm(c["text"].split("\n")[0]) if c["text"] else ""
-                if norm(title)[:12] and norm(title)[:12] in norm(c["text"]):
+                if key and key in norm(c["text"]):
                     found = c["href"]; break
             if found: break
         if found:

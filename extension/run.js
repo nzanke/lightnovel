@@ -7,8 +7,8 @@ function isbn10(i) { const b = i.slice(3, 12); let s = 0; for (let k = 0; k < 9;
 function b64(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
 function unb64(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0))); }
 
-async function readAmazon(isbn) {
-  const res = await fetch(`https://www.amazon.co.jp/dp/${isbn10(isbn)}`, {credentials: "include"});
+async function readAmazon(isbn, asin) {
+  const res = await fetch(`https://www.amazon.co.jp/dp/${asin || isbn10(isbn)}`, {credentials: "include"});
   const h = await res.text();
   if (/captcha|validateCaptcha/i.test(h) && !/productTitle/.test(h)) return {captcha: true, status: res.status};
   if (res.status === 404 || !/productTitle/.test(h)) return {missing: true, status: res.status};
@@ -16,6 +16,25 @@ async function readAmazon(isbn) {
   const avg = h.match(/acrPopover[\s\S]{0,600}?5つ星のうち\s*([\d.]+)/) || h.match(/5つ星のうち\s*([\d.]+)/);
   const cnt = h.match(/id="acrCustomerReviewText"[^>]*>\s*[(（]?([\d,]+)/);
   return {rating: avg ? +avg[1] : null, count: cnt ? +cnt[1].replace(/,/g, "") : 0, title: title && title.trim().slice(0, 60)};
+}
+
+// ISBNのページが見つからない本を、ISBN-13 → 書名＋著者の順に検索して商品（ASIN）を探す
+const norm = (x) => (x || "").normalize("NFKC").replace(/[\s　・、。,.!?！？～〜―\-‐「」『』【】（）()\[\]]/g, "").toLowerCase();
+async function searchAmazon(b) {
+  const title = (b.t || "").replace(/^【[^】]*】/, ""), author = (b.a || "").split(/[\s　]/)[0];
+  for (const q of [b.isbn, `${title} ${author}`]) {
+    const res = await fetch(`https://www.amazon.co.jp/s?k=${encodeURIComponent(q)}&i=stripbooks`, {credentials: "include"});
+    const h = await res.text();
+    if (/captcha|validateCaptcha/i.test(h) && !/s-result-item/.test(h)) return {captcha: true};
+    const doc = new DOMParser().parseFromString(h, "text/html");
+    for (const it of doc.querySelectorAll('[data-component-type="s-search-result"][data-asin]')) {
+      const asin = it.getAttribute("data-asin"), txt = it.textContent || "";
+      if (!asin || /Kindle版|Audible/.test(it.querySelector("h2")?.parentElement?.parentElement?.textContent || "") && !/文庫|単行本/.test(txt)) continue;
+      if (norm(txt).includes(norm(title).slice(0, 12))) return {asin};
+    }
+    await sleep(2500);
+  }
+  return {};
 }
 
 async function gh(method, url, token, body) {
@@ -32,7 +51,7 @@ async function save(token, db) {
 
 (async () => {
   const {token} = await chrome.storage.local.get("token");
-  if (mode !== "test" && !token) { st("GitHubの鍵が未設定です。拡張機能のボタンから保存してください。"); return; }
+  if (mode !== "test" && mode !== "fixtest" && !token) { st("GitHubの鍵が未設定です。拡張機能のボタンから保存してください。"); return; }
   await chrome.storage.local.set({running: Date.now()});
   const targets = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/targets.json?t=${Date.now()}`)).json();
   const ym = new Date().toISOString().slice(0, 7), today = new Date().toISOString().slice(0, 10);
@@ -40,12 +59,31 @@ async function save(token, db) {
   try { prev = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/${PATH}?t=${Date.now()}`)).json(); } catch (e) {}
   let todo = targets.filter(i => /^978\d{10}$/.test(i) && (prev[i]?.fetched || "").slice(0, 7) !== ym);
   if (mode === "test") todo = targets.filter(i => /^978\d{10}$/.test(i)).slice(0, 5);
+  // 探し直し：ISBNで見つからなかった本だけ（fixtest は5冊・保存しない）
+  const fixing = mode === "fix" || mode === "fixtest";
+  let info = {};
+  if (fixing) {
+    const d = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/data.json?t=${Date.now()}`)).json();
+    for (const b of d.books) info[b.isbn] = b;
+    todo = Object.keys(prev).filter(i => prev[i].missing && !prev[i].searched && info[i]);
+    if (mode === "fixtest") todo = todo.slice(0, 5);
+  }
   const db = {}; let ok = 0, miss = 0;
   for (let n = 0; n < todo.length; n++) {
     const i = todo[n];
     st(`${n + 1} / ${todo.length} 件目を読んでいます（取得 ${ok}・商品なし ${miss}）`);
     let r;
-    try { r = await readAmazon(i); } catch (e) { r = {error: String(e).slice(0, 80)}; }
+    try {
+      if (fixing) {
+        const f = await searchAmazon(info[i]);
+        if (f.captcha) r = {captcha: true};
+        else if (!f.asin) r = {missing: true, searched: true};
+        else { await sleep(2000); r = {...(await readAmazon(i, f.asin)), asin: f.asin, via: "search"}; }
+      } else {
+        const known = prev[i]?.via === "search" ? prev[i].asin : null;  // 探し直して見つけた本は、そのページを直接読む
+        r = {...(await readAmazon(i, known)), ...(known ? {asin: known, via: "search"} : {})};
+      }
+    } catch (e) { r = {error: String(e).slice(0, 80)}; }
     if (r.captcha) {
       log(`${i} 画像認証が出たので止めます。Amazonを普通に開いて認証を済ませてから、もう一度実行してください。`);
       break;
@@ -53,14 +91,15 @@ async function save(token, db) {
     log(`${i} ${JSON.stringify(r)}`);
     if (r.error) { await sleep(5000); continue; }
     if (r.missing) miss++; else ok++;
-    db[i] = {rating: r.rating ?? null, count: r.count ?? 0, missing: !!r.missing, fetched: today};
-    if (mode !== "test" && Object.keys(db).length % 50 === 0) { await save(token, db); log("— 途中まで保存しました —"); }
+    db[i] = {rating: r.rating ?? null, count: r.count ?? 0, missing: !!r.missing, fetched: today,
+             ...(r.asin ? {asin: r.asin, via: "search"} : {}), ...(r.searched ? {searched: today} : {})};
+    if (mode !== "test" && mode !== "fixtest" && Object.keys(db).length % 50 === 0) { await save(token, db); log("— 途中まで保存しました —"); }
     await sleep(3000 + Math.random() * 3000);
   }
-  if (mode !== "test" && Object.keys(db).length) await save(token, db);
+  if (mode !== "test" && mode !== "fixtest" && Object.keys(db).length) await save(token, db);
   const result = `取得 ${ok}・商品なし ${miss}（対象 ${todo.length}）`;
-  st((mode === "test" ? "試し読み終了（保存していません）：" : "終了：") + result);
-  if (mode !== "test") await chrome.storage.local.set({lastMonth: ym, lastResult: result});
+  st((mode === "test" || mode === "fixtest" ? "試し読み終了（保存していません）：" : "終了：") + result);
+  if (mode === "full" || mode === "auto") await chrome.storage.local.set({lastMonth: ym, lastResult: result});
   await chrome.storage.local.set({running: 0});
   if (mode === "auto") setTimeout(() => window.close(), 5000);
 })().catch(e => { st("エラー：" + e.message); chrome.storage.local.set({running: 0}); });

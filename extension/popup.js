@@ -6,3 +6,5 @@ chrome.storage.local.get(["token", "lastMonth", "lastResult"]).then(({token, las
 $("save").onclick = async () => { const t = $("tok").value.trim(); if (t) { await chrome.storage.local.set({token: t}); $("st").textContent = "鍵を保存しました"; $("tok").value = ""; } };
 $("test").onclick = () => chrome.tabs.create({url: chrome.runtime.getURL("run.html?mode=test")});
 $("run").onclick = () => chrome.tabs.create({url: chrome.runtime.getURL("run.html?mode=full")});
+$("fixtest").onclick = () => chrome.tabs.create({url: chrome.runtime.getURL("run.html?mode=fixtest")});
+$("fix").onclick = () => chrome.tabs.create({url: chrome.runtime.getURL("run.html?mode=fix")});

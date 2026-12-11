@@ -68,7 +68,7 @@ def main():
         s = series[b["skey"]]
         a, r = amz.get(b["isbn"], {}), bm.get(b["isbn"], {})
         out_books.append({
-            "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"], "asin": isbn10(b["isbn"]),
+            "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"], "asin": a.get("asin") or isbn10(b["isbn"]),
             "v": b["vol"], "s": b["skey"], "aw": b["note"] if b["note"].startswith("[") else "",
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"),
         })
