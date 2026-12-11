@@ -65,7 +65,7 @@ function render() {
   document.body.classList.toggle("noimg", !showImg);
   document.querySelector(".gwrap").hidden = showImg; $("gal").hidden = !showImg;
   if (showImg) { $("gal").innerHTML = xs.slice(0, 300).map((b, n) => card(b, n + 1)).join("") || '<p class="empty">該当する本がありません</p>'; }
-  else $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="9" class="empty">該当する本がありません</td></tr>`;
+  else $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="10" class="empty">該当する本がありません</td></tr>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
   $("count").textContent = `${xs.length}冊を表示（${xs.length > 300 ? "上位300冊まで。" : ""}この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
 }
@@ -84,12 +84,12 @@ function row(b, n, maxPt) {
   const s = D.series[b.s];
   const rk = n;
   const ic = s.aw.length ? `<span class="ics"><i class="ic aw" title="${esc(s.aw.join(" "))}">賞</i></span>` : "";
-  const vol = b.new ? '<em class="vol nw" title="新シリーズ">新</em>' : b.v != null ? `<em class="vol">${b.v}巻</em>` : "";
+  const vol = b.new ? '<td class="g-v nw" title="新シリーズ">新</td>' : `<td class="g-v">${b.v ?? "—"}</td>`;
   const ha = heat("ac", b.ac), hb = heat("br", b.br), hp = heat("score", b.score);
   const amz = b.ac != null ? `<td class="g-c${ha && ha < 3 ? " h" + ha : ""}">${fmt(b.ac)}</td><td class="g-s">${b.ar != null ? b.ar.toFixed(1) : "—"}</td>` : `<td class="g-c na">—</td><td class="g-s na">—</td>`;
   const bmt = b.br != null ? `<td class="g-c">${fmt(b.bv ?? 0)}</td><td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${fmt(b.br)}</td>` : `<td class="g-c na">—</td><td class="g-c na">—</td>`;
   return `<tr><td class="g-n">${rk}</td>
-  <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b>${vol}</div></td><td class="g-a" title="${esc(b.a)}">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
+  <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b></div></td>${vol}<td class="g-a" title="${esc(b.a)}">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
   ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td><td class="g-f">${b.f === "文" ? "文庫" : "単行本"}</td></tr>`;
 }
 function icons(b, s) {

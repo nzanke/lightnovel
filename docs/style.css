@@ -263,3 +263,9 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 /* 新シリーズは巻数の位置に「新」の字で */
 .g td.g-t .row em.vol.nw,.gtx b em.vol.nw{color:var(--accent);font-family:var(--disp);font-weight:700}
 .g td.g-t .row em.vol{margin-left:0}
+/* 巻の列 */
+.c-v{width:40px}
+.g .g-v{text-align:center}
+.g td.g-v{font:700 14px var(--num);color:var(--sub)}
+.g td.g-v.nw{font-family:var(--disp);color:var(--accent)}
+@media (max-width:520px){.c-v{width:22px}.g td.g-v{font-size:11px;padding:4px 1px}.g thead th.g-v{padding:4px 1px}}
