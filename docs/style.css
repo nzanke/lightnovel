@@ -242,3 +242,8 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 /* 列の幅は colgroup で決める（見出し2段でも崩れないように） */
 .c-n{width:36px}.c-a{width:120px}.c-c{width:80px}.c-s{width:56px}.c-p{width:64px}.c-f{width:64px}
 @media (max-width:520px){.c-n{width:22px}.c-a{width:36px}.c-c{width:34px}.c-s{width:26px}.c-p{width:38px}.c-f{width:32px}}
+/* 巻数はタイトルの後ろ */
+.g td.g-t .row em.vol{flex:0 0 auto;font:500 12px var(--num);font-style:normal;color:var(--muted);margin-left:-4px}
+.gtx b em.vol{font:500 12px var(--num);font-style:normal;color:var(--muted);margin-left:4px}
+.gtx .ics:empty{display:none}
+@media (max-width:520px){.g td.g-t .row em.vol{font-size:10px;margin-left:-2px}.ic.sp{display:inline-grid}}
