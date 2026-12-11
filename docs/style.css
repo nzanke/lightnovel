@@ -260,3 +260,6 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
   .pt.h2,.gimg .pt.h2{background:#3b2616;color:#ffa94d}
   .pt.h3,.gimg .pt.h3{background:#352d12;color:#ffd43b}
   .g td.g-c.h1{color:#ff8787}}
+/* 新シリーズは巻数の位置に「新」の字で */
+.g td.g-t .row em.vol.nw,.gtx b em.vol.nw{color:var(--accent);font-family:var(--disp);font-weight:700}
+.g td.g-t .row em.vol{margin-left:0}
