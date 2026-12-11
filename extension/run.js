@@ -38,15 +38,26 @@ async function searchAmazon(b) {
 }
 
 async function gh(method, url, token, body) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${url}`, {method, headers: {Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json"}, body: body && JSON.stringify(body)});
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${url}`, {method, cache: "no-store",
+    headers: {Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json"}, body: body && JSON.stringify(body)});
+  if (r.status === 409 || r.status === 422) { const e = new Error("conflict"); e.conflict = true; throw e; }
   if (!r.ok && r.status !== 404) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return r.status === 404 ? null : r.json();
 }
+// 保存：毎回最新の版を読み直してから書く。ぶつかったら待って3回までやり直す
 async function save(token, db) {
-  const cur = await gh("GET", PATH + "?ref=main", token);
-  let merged = db;
-  if (cur) { merged = {...JSON.parse(unb64(cur.content)), ...db}; }
-  await gh("PUT", PATH, token, {message: "Amazonの評価を更新（拡張機能）", content: b64(JSON.stringify(merged, null, 0)), sha: cur && cur.sha, branch: "main"});
+  for (let k = 0; k < 4; k++) {
+    try {
+      const cur = await gh("GET", PATH + "?ref=main&t=" + Date.now(), token);
+      const merged = cur ? {...JSON.parse(unb64(cur.content)), ...db} : db;
+      await gh("PUT", PATH, token, {message: "Amazonの評価を更新（拡張機能）", content: b64(JSON.stringify(merged, null, 0)), sha: cur && cur.sha, branch: "main"});
+      return;
+    } catch (e) {
+      if (!e.conflict || k === 3) throw e;
+      log(`— 保存がぶつかったので ${5 * (k + 1)}秒待ってやり直します —`);
+      await sleep(5000 * (k + 1));
+    }
+  }
 }
 
 (async () => {
