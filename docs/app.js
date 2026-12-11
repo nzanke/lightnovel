@@ -51,12 +51,12 @@ document.querySelectorAll("th.so").forEach(th => {
     render();
   };
 });
-["label", "award", "newonly"].forEach(id => $(id).onchange = render);
+["label", "award", "newonly", "nokaku"].forEach(id => $(id).onchange = render);
 $("month").onchange = () => loadMonth($("month").value);
 $("q").oninput = render;
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
-$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.toggle("on", !b.dataset.c.startsWith("一般"))); $("award").checked = $("newonly").checked = false; render(); };
+$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.toggle("on", !b.dataset.c.startsWith("一般"))); $("award").checked = $("newonly").checked = $("nokaku").checked = false; render(); };
 $("prev").onclick = () => stepMonth(1); $("next").onclick = () => stepMonth(-1);
 function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if (i >= 0 && i < s.options.length) loadMonth(s.options[i].value); }
 $("close").onclick = () => $("series").close();
@@ -95,8 +95,9 @@ function render() {
   if ($("label").value) xs = xs.filter(b => b.l === $("label").value);
   if ($("award").checked) xs = xs.filter(b => D.series[b.s].aw.length);
   if ($("newonly").checked) xs = xs.filter(b => b.new);
+  if ($("nokaku").checked) xs = xs.filter(b => !b.kk);
   const isDefaultCats = cs.length === D.cats.filter(c => !c.startsWith("一般")).length && cs.every(c => !c.startsWith("一般"));
-  const nf = [!isDefaultCats, q, $("label").value, $("award").checked, $("newonly").checked].filter(Boolean).length;
+  const nf = [!isDefaultCats, q, $("label").value, $("award").checked, $("newonly").checked, $("nokaku").checked].filter(Boolean).length;
   $("fcount").textContent = nf ? nf : ""; $("fbtn").classList.toggle("act", nf > 0);
   xs = [...xs].sort(cmp);
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));

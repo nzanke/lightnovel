@@ -19,6 +19,8 @@ jobs:
         with: {python-version: "3.12"}
       - name: ラノベの杜から書誌を取り込む
         run: python scripts/fetch_books.py
+      - name: カクヨム発の書籍の一覧を更新する
+        run: python scripts/fetch_kakuyomu.py
       - run: python scripts/build.py
       - run: |
           git config user.name nzanke && git config user.email nzanke@users.noreply.github.com

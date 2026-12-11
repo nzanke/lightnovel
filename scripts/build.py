@@ -131,6 +131,7 @@ def main():
     books = [b for b in json.load(open(ROOT / "data/books.json")) if b["label"] not in EXCLUDE_LABEL]
     hist = [{"date": d, "label": l, "title": t, "author": a, "isbn": "", "note": ""} for d, l, t, a in load("data/history.json") or [] if l not in EXCLUDE_LABEL and not EDITION.search(t)]
     bm, amz = load("data/bookmeter.json"), load("data/amazon.json")
+    KAKU = set(load("data/kakuyomu.json") or [])  # カクヨム発の書籍のISBN
     over = json.load(open(ROOT / "scripts/volume_overrides.json")) if (ROOT / "scripts/volume_overrides.json").exists() else {}
     # 特装版など同時に出た別版は数えない（通常版と同じ巻）
     for b in books: b["edition"] = bool(EDITION.search(b["title"]))
@@ -170,7 +171,7 @@ def main():
         out_books.append({
             "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
             "asin": r.get("asin") or a.get("asin") or isbn10(b["isbn"]),  # 読書メーターの番号（紙の本）を優先
-            "v": v, "sh": False, "s": s["id"], "aw": " ".join(([b["note"]] if b["note"].startswith("[") else []) + lnaw.get(b["isbn"], [])),
+            "v": v, "sh": False, "kk": b["isbn"] in KAKU, "s": s["id"], "aw": " ".join(([b["note"]] if b["note"].startswith("[") else []) + lnaw.get(b["isbn"], [])),
             "new": v == 1 and not b["reissue"],
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"), "bam": r.get("asin"),
         })
