@@ -168,6 +168,20 @@ def main():
             label = f"ラノベニュースオンラインアワード{y}年{int(m)}月刊 {aw['division']}"
             if hit: lnaw.setdefault(hit["isbn"], []).append(label)
             else: unmatched.append(f"{ym} {aw['title']}")
+    # 「文学賞の世界」の受賞作（ラノベの杜で受賞の書き込みが抜けている本を補う）。刊行月±1か月で、書名か著者が合う本
+    for pz in load("data/prizes.json") or []:
+        k, ak, hit = tkey(pz["title"]), akey(pz["author"]), None
+        for d in (0, 1, -1):
+            for b in books:
+                if b["edition"] or not b["date"].startswith(month_add(pz["pub"], d)): continue
+                bk = tkey(b["title"])
+                if bk == k or (min(len(bk), len(k)) >= 6 and (bk.startswith(k) or k.startswith(bk))) or akey(b["author"]) == ak: hit = b; break
+            if hit: break
+        if not hit: unmatched.append(f"{pz['pub']} {pz['title']}"); continue
+        rnd = re.match(r"第(\d+)回(.+?)〈", pz["award"])
+        have = hit["note"] + " ".join(lnaw.get(hit["isbn"], []))
+        if rnd and f"第{rnd.group(1)}回{rnd.group(2)}" in have: continue  # ラノベの杜に書き込みがあれば重ねない
+        lnaw.setdefault(hit["isbn"], []).append("[" + pz["award"] + "]")
     if unmatched: print("アワードの照合で見つからない本", len(unmatched), unmatched[:10])
     # 新人のデビュー作：その著者が1975年以降の記録で初めて出てくる月の本（新装版などは除く）
     # 1975〜2024年の記録にないレーベル（TLなど、2026年に取り込みを広げた分）は判定しない

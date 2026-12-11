@@ -23,6 +23,8 @@ jobs:
         run: python scripts/fetch_kakuyomu.py
       - name: 小説家になろうの書報を読む
         run: python scripts/fetch_narou.py
+      - name: 文学賞の世界の受賞作を読む
+        run: python scripts/fetch_prizes.py
       - run: python scripts/build.py
       - run: |
           git config user.name nzanke && git config user.email nzanke@users.noreply.github.com
