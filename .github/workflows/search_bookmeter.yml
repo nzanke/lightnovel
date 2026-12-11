@@ -1,0 +1,24 @@
+name: 読書メーターを書名で探し直す
+on:
+  push:
+    paths: ["trigger/search.txt"]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: data, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: 件数の上限
+        run: echo "LIMIT=$(grep -o 'LIMIT=[0-9]*' trigger/search.txt | cut -d= -f2)" >> $GITHUB_ENV
+      - run: python scripts/search_bookmeter.py
+      - run: python scripts/build.py
+      - run: |
+          git config user.name nzanke && git config user.email nzanke@users.noreply.github.com
+          git add data docs && (git commit -m "読書メーター：書名で探し直した結果" || exit 0)
+          git pull --rebase -q && git push

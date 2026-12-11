@@ -20,15 +20,17 @@ errs = {}
 for n, i in enumerate(todo):
     for k in range(3):
         try:
-            r = urllib.request.urlopen(urllib.request.Request(f"https://bookmeter.com/b/{isbn10(i)}", headers={"User-Agent": UA, "Accept-Language": "ja-JP"}), timeout=20)
+            url = f"https://bookmeter.com/books/{db[i]['id']}" if db.get(i, {}).get("via") == "search" else f"https://bookmeter.com/b/{isbn10(i)}"
+            r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "ja-JP"}), timeout=20)
             h = r.read().decode("utf-8", "ignore")
             db[i] = {"id": r.geturl().rsplit("/", 1)[-1], "reg": num(r'bm-details-side__pickup">(\d+)', h),
                      "rev": num(r'感想・レビュー\s*</[^>]+>\s*<[^>]+>\s*(\d+)', h),
-                     "pct": num(r'supplement__value average">(\d+)', h), "fetched": today}
+                     "pct": num(r'supplement__value average">(\d+)', h), "fetched": today,
+                     **({"via": "search"} if db.get(i, {}).get("via") == "search" else {})}
             ok += 1; break
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                db[i] = {"missing": True, "fetched": today}; ng += 1; break
+                db[i] = {"missing": True, "fetched": today, **({"searched": db[i]["searched"]} if db.get(i, {}).get("searched") else {})}; ng += 1; break
             errs[e.code] = errs.get(e.code, 0) + 1
         except Exception as e:
             errs[type(e).__name__] = errs.get(type(e).__name__, 0) + 1

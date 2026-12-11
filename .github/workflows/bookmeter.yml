@@ -23,6 +23,8 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then L=$(grep -o 'LIMIT=[0-9]*' trigger/bookmeter.txt | cut -d= -f2); fi
           echo "LIMIT=${L:-0}" >> $GITHUB_ENV
       - run: python scripts/fetch_bookmeter.py
+      - name: 見つからなかった本を書名で探し直す
+        run: pip install playwright && python -m playwright install --with-deps chromium && LIMIT=0 python scripts/search_bookmeter.py
       - run: python scripts/build.py
       - run: |
           git config user.name nzanke && git config user.email nzanke@users.noreply.github.com
