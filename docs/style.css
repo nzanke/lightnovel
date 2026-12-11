@@ -337,3 +337,7 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 @media (max-width:520px){.g td.g-f .lg{display:none}.g td.g-f .sh{display:inline}.g td.g-f{font-size:11px}}
 /* 新シリーズの「新」は色を付けない */
 .g td.g-v.nw,.gtx b em.vol.nw,.g td.g-t .row em.vol.nw{color:var(--sub);font-family:var(--disp)}
+/* 著者は6文字分（12px×6＋左右の余白8px×2） */
+.c-a{width:88px}
+.g td.g-a{font-size:12px;padding-left:8px;padding-right:8px;text-overflow:ellipsis}
+@media (max-width:520px){.c-a{width:64px}.g td.g-a{font-size:10px;padding-left:2px;padding-right:2px}}
