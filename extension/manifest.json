@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ラノベ注目度 Amazon評価取得",
-  "version": "2.2",
+  "version": "2.3",
   "description": "nzanke/lightnovel の対象書籍について、Amazon と読書メーターの評価を取得して GitHub に保存します。",
   "permissions": [
     "storage",
@@ -18,5 +18,6 @@
   },
   "action": {
     "default_popup": "popup.html"
-  }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjF9zi4MzvKnCImXD9VPGJfXdjQ+Tu7Itycf99bIoyLnoLta1W5RtAWZNnuqFbWo27fBYCUXXj68Abnknks+f8WAfl3rOUtAd6GnEUMAPZGNl9oeyR7EXNxq2AI7FJIgRAm5jT+BC0W9QbIKak8tTJb9ClS79taTQQh4XT99ERwa7w+VSS7tGZxi4ZyH7q2kMMi083zrJXbyzVTyuuqJrllLfgJmjgb7AzluA9nIjiUH2fgXc7sJmwLpfR00o9co5XbMnSX06V3nUhsrvgc6Wr8BHFoWAvdRQeIRnkNntL2vC28WRME0US0+hZKl/IQZhlImAlFERKqkG2ZLBU4KCYwIDAQAB"
 }
