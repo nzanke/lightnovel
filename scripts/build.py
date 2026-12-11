@@ -125,7 +125,7 @@ def main():
     for b in books:
         if b["note"].startswith("["): awards.setdefault(b["series"]["id"], set()).add(b["note"])
     out_series = {k: {"n": s["name"], "a": s["author"], "l": s["label"], "max": s["n"], "aw": sorted(awards.get(k, [])), "f": s["first"]} for k, s in used.items()}
-    for b in out_books: b["score"] = (b["ac"] or 0) + (b["bv"] or 0)  # 注目度＝Amazonのレビュー数＋読書メーターの感想・レビュー数
+    for b in out_books: b["score"] = (b["ac"] or 0) + (b["br"] or 0)  # 注目度＝Amazonの評価の数＋読書メーターの登録数
     (ROOT / "docs").mkdir(exist_ok=True)
     json.dump({"cats": ["ラノベ・文庫", "ラノベ・単行本", "女性向け・文庫", "女性向け・単行本", "ティーンズラブ", "一般・文庫", "一般・単行本", "その他"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
                "months": MONTHS, "books": out_books, "series": out_series},
