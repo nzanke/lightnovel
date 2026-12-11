@@ -132,6 +132,14 @@ def main():
     hist = [{"date": d, "label": l, "title": t, "author": a, "isbn": "", "note": ""} for d, l, t, a in load("data/history.json") or [] if l not in EXCLUDE_LABEL and not EDITION.search(t)]
     bm, amz = load("data/bookmeter.json"), load("data/amazon.json")
     KAKU = set(load("data/kakuyomu.json") or [])  # カクヨム発の書籍のISBN
+    nr = load("data/narou.json") or {"isbn": [], "title": []}
+    NAROU = set(nr["isbn"])  # 小説家になろう発の書籍のISBN
+    NAROU_T = {}  # ISBN のない書報は、発売月と書名で照らす
+    for m, t in nr["title"]: NAROU_T.setdefault(m, []).append(tkey(t))
+    def is_narou(b):
+        if b["isbn"] in NAROU: return True
+        k = tkey(b["title"])
+        return any(x == k or (len(x) >= 8 and k.startswith(x)) or (len(k) >= 8 and x.startswith(k)) for x in NAROU_T.get(b["date"][:7], []))
     over = json.load(open(ROOT / "scripts/volume_overrides.json")) if (ROOT / "scripts/volume_overrides.json").exists() else {}
     # 特装版など同時に出た別版は数えない（通常版と同じ巻）
     for b in books: b["edition"] = bool(EDITION.search(b["title"]))
@@ -161,6 +169,17 @@ def main():
             if hit: lnaw.setdefault(hit["isbn"], []).append(label)
             else: unmatched.append(f"{ym} {aw['title']}")
     if unmatched: print("アワードの照合で見つからない本", len(unmatched), unmatched[:10])
+    # 新人のデビュー作：その著者が1975年以降の記録で初めて出てくる月の本（新装版などは除く）
+    # 1975〜2024年の記録にないレーベル（TLなど、2026年に取り込みを広げた分）は判定しない
+    HLAB = {b["label"] for b in hist if b["date"] < "2024"}
+    def dkey(a):
+        a = re.split(r"[\s　]*(?:原作|原案|監修|イラスト|キャラクター|作画|協力|訳)|[／/,、＆&]", re.sub(r"^(原作|原案|著|作|文)[：:]", "", nfkc(a).strip()))[0]
+        return re.sub(r"[\s　・]", "", a).lower()
+    first = {}
+    for b in hist + books:
+        if b.get("reissue") or b.get("edition"): continue
+        k = dkey(b["author"])
+        if k and (k not in first or b["date"][:7] < first[k]): first[k] = b["date"][:7]
     out_books, used = [], {}
     for b in books:
         if b["edition"] or not any(b["date"].startswith(m) for m in MONTHS): continue  # 特装版などは数えも表示もしない
@@ -171,7 +190,8 @@ def main():
         out_books.append({
             "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
             "asin": r.get("asin") or a.get("asin") or isbn10(b["isbn"]),  # 読書メーターの番号（紙の本）を優先
-            "v": v, "sh": False, "kk": b["isbn"] in KAKU, "s": s["id"], "aw": " ".join(([b["note"]] if b["note"].startswith("[") else []) + lnaw.get(b["isbn"], [])),
+            "v": v, "sh": False, "kk": b["isbn"] in KAKU, "nr": is_narou(b),
+            "db": v == 1 and not b["reissue"] and b["label"] in HLAB and CAT.get(b["label"]) != "ティーンズラブ" and first.get(dkey(b["author"])) == b["date"][:7], "s": s["id"], "aw": " ".join(([b["note"]] if b["note"].startswith("[") else []) + lnaw.get(b["isbn"], [])),
             "new": v == 1 and not b["reissue"],
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"), "bam": r.get("asin"),
         })
@@ -201,7 +221,7 @@ def main():
     targets = [b["isbn"] for b in out_books if b["isbn"] and (b["d"][:7] in RECENT or b["isbn"] not in amz or b["isbn"] not in bm)]
     json.dump(targets, open(ROOT / "docs/targets.json", "w"))
     print("取り直す月", RECENT, "評価を取りに行く本", len(targets), "（うち直近3か月", sum(1 for b in out_books if b["d"][:7] in RECENT), "）")
-    print("本", len(out_books), "シリーズ", len(out_series), "新シリーズ", sum(b["new"] for b in out_books))
+    print("本", len(out_books), "シリーズ", len(out_series), "新シリーズ", sum(b["new"] for b in out_books), "デビュー作", sum(b["db"] for b in out_books), "なろう発", sum(b["nr"] for b in out_books), "カクヨム発", sum(b["kk"] for b in out_books))
 
 if __name__ == "__main__":
     main()

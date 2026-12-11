@@ -22,7 +22,7 @@ fetch("data/index.json?v=" + Date.now()).then(r => r.json()).then(idx => {
   $("cats").innerHTML = idx.cats.map(c => `<button class="cat${c.startsWith("一般") ? "" : " on"}" data-c="${c}">${c}</button>`).join("");
   document.querySelectorAll("#cats .cat").forEach(b => b.onclick = () => { b.classList.toggle("on"); render(); });
   view = (location.hash || "#rank").slice(1);
-  if (!["rank", "new", "early"].includes(view)) view = "rank";
+  if (!["rank", "new", "early", "debut"].includes(view)) view = "rank";
   loadMonth(idx.months[0]);
 });
 const monthCache = {};
@@ -51,12 +51,12 @@ document.querySelectorAll("th.so").forEach(th => {
     render();
   };
 });
-["label", "award", "newonly", "nokaku"].forEach(id => $(id).onchange = render);
+["label", "award", "newonly", "nokaku", "nonarou"].forEach(id => $(id).onchange = render);
 $("month").onchange = () => loadMonth($("month").value);
 $("q").oninput = render;
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
-$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.toggle("on", !b.dataset.c.startsWith("一般"))); $("award").checked = $("newonly").checked = $("nokaku").checked = false; render(); };
+$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.toggle("on", !b.dataset.c.startsWith("一般"))); $("award").checked = $("newonly").checked = $("nokaku").checked = $("nonarou").checked = false; render(); };
 $("prev").onclick = () => stepMonth(1); $("next").onclick = () => stepMonth(-1);
 function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if (i >= 0 && i < s.options.length) loadMonth(s.options[i].value); }
 $("close").onclick = () => $("series").close();
@@ -87,6 +87,7 @@ function render() {
   const all = D.books.filter(b => b.d.startsWith(m));
   let xs = all;
   if (view === "new") xs = xs.filter(b => b.new);
+  if (view === "debut") xs = xs.filter(b => b.db);
   if (view === "early") xs = xs.filter(b => b.new || (b.v != null && b.v <= 3));
   const q = $("q").value.trim().toLowerCase();
   if (q) xs = xs.filter(b => (b.t + " " + b.a + " " + b.i).toLowerCase().includes(q));
@@ -96,8 +97,9 @@ function render() {
   if ($("award").checked) xs = xs.filter(b => D.series[b.s].aw.length);
   if ($("newonly").checked) xs = xs.filter(b => b.new);
   if ($("nokaku").checked) xs = xs.filter(b => !b.kk);
+  if ($("nonarou").checked) xs = xs.filter(b => !b.nr);
   const isDefaultCats = cs.length === D.cats.filter(c => !c.startsWith("一般")).length && cs.every(c => !c.startsWith("一般"));
-  const nf = [!isDefaultCats, q, $("label").value, $("award").checked, $("newonly").checked, $("nokaku").checked].filter(Boolean).length;
+  const nf = [!isDefaultCats, q, $("label").value, $("award").checked, $("newonly").checked, $("nokaku").checked, $("nonarou").checked].filter(Boolean).length;
   $("fcount").textContent = nf ? nf : ""; $("fbtn").classList.toggle("act", nf > 0);
   xs = [...xs].sort(cmp);
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));

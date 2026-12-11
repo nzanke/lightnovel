@@ -21,6 +21,8 @@ jobs:
         run: python scripts/fetch_books.py
       - name: カクヨム発の書籍の一覧を更新する
         run: python scripts/fetch_kakuyomu.py
+      - name: 小説家になろうの書報を読む
+        run: python scripts/fetch_narou.py
       - run: python scripts/build.py
       - run: |
           git config user.name nzanke && git config user.email nzanke@users.noreply.github.com
