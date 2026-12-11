@@ -1,128 +1,120 @@
-const REPO = "nzanke/lightnovel", PATH = "data/amazon.json";
-const mode = new URLSearchParams(location.search).get("mode") || "test";
+// Amazon と読書メーターの評価を取得して GitHub に保存する
+// Amazon：ISBN-10 で直接 → だめなら ISBN-13 で検索して紙の本の商品番号（ASIN）を取って開く
+// 読書メーター：ISBN-10 → 商品番号 → （それでもだめなら GitHub 側で書名検索）
+const REPO = "nzanke/lightnovel";
+const mode = new URLSearchParams(location.search).get("mode") || "test";   // test / full / auto / retry
 const st = (s) => document.getElementById("st").textContent = s;
-const log = (s) => { const el = document.getElementById("log"); el.textContent = s + "\n" + el.textContent.slice(0, 20000); };
+const log = (s) => { const el = document.getElementById("log"); el.textContent = s + "\n" + el.textContent.slice(0, 30000); };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const wait = () => sleep(2500 + Math.random() * 2500);
 function isbn10(i) { const b = i.slice(3, 12); let s = 0; for (let k = 0; k < 9; k++) s += (10 - k) * +b[k]; const c = (11 - s % 11) % 11; return b + (c === 10 ? "X" : c); }
 function b64(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
 function unb64(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0))); }
+const isCaptcha = (h) => /captcha|validateCaptcha/i.test(h) && !/productTitle|s-result-item/.test(h);
 
-async function readAmazon(isbn, asin) {
-  const res = await fetch(`https://www.amazon.co.jp/dp/${asin || isbn10(isbn)}`, {credentials: "include"});
+// Amazon の商品ページを読む
+async function amazonPage(asin) {
+  const res = await fetch(`https://www.amazon.co.jp/dp/${asin}`, {credentials: "include"});
   const h = await res.text();
-  if (/captcha|validateCaptcha/i.test(h) && !/productTitle/.test(h)) return {captcha: true, status: res.status};
-  if (res.status === 404 || !/productTitle/.test(h)) return {missing: true, status: res.status};
-  const title = (h.match(/id="productTitle"[^>]*>\s*([^<]+)/) || [])[1];
+  if (isCaptcha(h)) return {captcha: true};
+  if (res.status === 404 || !/productTitle/.test(h)) return {missing: true};
   const avg = h.match(/acrPopover[\s\S]{0,600}?5つ星のうち\s*([\d.]+)/) || h.match(/5つ星のうち\s*([\d.]+)/);
   const cnt = h.match(/id="acrCustomerReviewText"[^>]*>\s*[(（]?([\d,]+)/);
-  return {rating: avg ? +avg[1] : null, count: cnt ? +cnt[1].replace(/,/g, "") : 0, title: title && title.trim().slice(0, 60)};
+  const title = (h.match(/id="productTitle"[^>]*>\s*([^<]+)/) || [])[1];
+  return {rating: avg ? +avg[1] : null, count: cnt ? +cnt[1].replace(/,/g, "") : 0, title: title && title.trim().slice(0, 50)};
+}
+// ISBN-13 で検索して、紙の本の商品番号を取る
+async function amazonSearch(isbn) {
+  const res = await fetch(`https://www.amazon.co.jp/s?k=${isbn}&i=stripbooks`, {credentials: "include"});
+  const h = await res.text();
+  if (isCaptcha(h)) return {captcha: true};
+  const doc = new DOMParser().parseFromString(h, "text/html");
+  const it = doc.querySelector('[data-component-type="s-search-result"][data-asin]:not([data-asin=""])');
+  return it ? {asin: it.getAttribute("data-asin")} : {};
+}
+// 読書メーターの本のページ（/b/番号 は本のページへ転送される）
+async function bookmeter(code) {
+  const res = await fetch(`https://bookmeter.com/b/${code}`, {credentials: "omit"});
+  if (res.status === 404 || !/\/books\/\d+/.test(res.url)) return {missing: true};
+  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+  const num = (sel) => { const e = doc.querySelector(sel); return e ? +e.textContent.trim() : null; };
+  return {id: res.url.match(/\/books\/(\d+)/)[1], reg: num(".bm-details-side__pickup"), rev: num(".supplement__review .supplement__value"), pct: num(".supplement__value.average")};
 }
 
-// ISBNのページが見つからない本を、ISBN-13 → 書名＋著者の順に検索して商品（ASIN）を探す
-const norm = (x) => (x || "").normalize("NFKC").replace(/[\s　・、。,.!?！？～〜―\-‐「」『』【】（）()\[\]]/g, "").toLowerCase();
-async function searchAmazon(b) {
-  const title = (b.t || "").replace(/^【[^】]*】/, ""), author = (b.a || "").split(/[\s　]/)[0];
-  for (const q of [b.isbn, `${title} ${author}`]) {
-    const res = await fetch(`https://www.amazon.co.jp/s?k=${encodeURIComponent(q)}&i=stripbooks`, {credentials: "include"});
-    const h = await res.text();
-    if (/captcha|validateCaptcha/i.test(h) && !/s-result-item/.test(h)) return {captcha: true};
-    const doc = new DOMParser().parseFromString(h, "text/html");
-    for (const it of doc.querySelectorAll('[data-component-type="s-search-result"][data-asin]')) {
-      const asin = it.getAttribute("data-asin"), txt = it.textContent || "";
-      if (!asin) continue;
-      // 形式の欄に紙の本の表記があるものだけ（Kindle版・オーディオブックは除く）
-      const formats = [...it.querySelectorAll("a, span")].map(e => (e.textContent || "").trim()).filter(x => /^(文庫|単行本|新書|ペーパーバック|単行本（ソフトカバー）|Kindle版|Kindle版 \(電子書籍\)|Audible版)$/.test(x));
-      const paper = formats.some(x => !/Kindle|Audible/.test(x));
-      if (!paper) continue;
-      if (norm(txt).includes(norm(title).slice(0, 12))) {
-        // 紙の形式のリンクに別の商品番号が付いていれば、そちらを使う
-        const link = [...it.querySelectorAll("a")].find(a => /^(文庫|単行本|新書|ペーパーバック)/.test((a.textContent || "").trim()) && /\/dp\/[A-Z0-9]{10}/.test(a.getAttribute("href") || ""));
-        const m = link && link.getAttribute("href").match(/\/dp\/([A-Z0-9]{10})/);
-        return {asin: m ? m[1] : asin};
-      }
-    }
-    await sleep(2500);
-  }
-  return {};
-}
-
-async function gh(method, url, token, body) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${url}`, {method, cache: "no-store",
+async function gh(method, path, token, body) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {method, cache: "no-store",
     headers: {Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json"}, body: body && JSON.stringify(body)});
   if (r.status === 409 || r.status === 422) { const e = new Error("conflict"); e.conflict = true; throw e; }
   if (!r.ok && r.status !== 404) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return r.status === 404 ? null : r.json();
 }
-// 保存：毎回最新の版を読み直してから書く。ぶつかったら待って3回までやり直す
-async function save(token, db) {
+// 毎回最新の版を読み直してから書く。ぶつかったら待って3回までやり直す
+async function save(token, path, db, message) {
   for (let k = 0; k < 4; k++) {
     try {
-      const cur = await gh("GET", PATH + "?ref=main&t=" + Date.now(), token);
+      const cur = await gh("GET", path + "?ref=main&t=" + Date.now(), token);
       const merged = cur ? {...JSON.parse(unb64(cur.content)), ...db} : db;
-      await gh("PUT", PATH, token, {message: "Amazonの評価を更新（拡張機能）", content: b64(JSON.stringify(merged, null, 0)), sha: cur && cur.sha, branch: "main"});
+      await gh("PUT", path, token, {message, content: b64(JSON.stringify(merged, null, 0)), sha: cur && cur.sha, branch: "main"});
       return;
     } catch (e) {
       if (!e.conflict || k === 3) throw e;
-      log(`— 保存がぶつかったので ${5 * (k + 1)}秒待ってやり直します —`);
-      await sleep(5000 * (k + 1));
+      log(`— 保存がぶつかったので ${5 * (k + 1)}秒待ってやり直します —`); await sleep(5000 * (k + 1));
     }
   }
 }
+const raw = async (p) => { try { return await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/${p}?t=${Date.now()}`, {cache: "no-store"})).json(); } catch (e) { return {}; } };
 
 (async () => {
   const {token} = await chrome.storage.local.get("token");
-  if (mode !== "test" && mode !== "fixtest" && !token) { st("GitHubの鍵が未設定です。拡張機能のボタンから保存してください。"); return; }
+  const saving = mode !== "test";
+  if (saving && !token) { st("GitHubの鍵が未設定です。拡張機能のボタンから保存してください。"); return; }
   await chrome.storage.local.set({running: Date.now()});
-  const targets = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/targets.json?t=${Date.now()}`)).json();
+  const tj = await raw("docs/targets.json");
+  const targets = Array.isArray(tj) ? tj.filter(i => /^978\d{10}$/.test(i)) : [];
+  const pa = await raw("data/amazon.json"), pb = await raw("data/bookmeter.json");
   const ym = new Date().toISOString().slice(0, 7), today = new Date().toISOString().slice(0, 10);
-  let prev = {};
-  try { prev = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/${PATH}?t=${Date.now()}`)).json(); } catch (e) {}
-  let todo = targets.filter(i => /^978\d{10}$/.test(i) && (prev[i]?.fetched || "").slice(0, 7) !== ym);
-  if (mode === "test") todo = targets.filter(i => /^978\d{10}$/.test(i)).slice(0, 5);
-  // 読書メーターで見つけた紙の本の商品番号
-  const bamOf = {};
-  try { for (const b of (await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/data.json?t=${Date.now()}`)).json()).books) if (b.bam) bamOf[b.isbn] = b.bam; } catch (e) {}
-  // 探し直し：ISBNで見つからなかった本だけ（fixtest は5冊・保存しない）
-  const fixing = mode === "fix" || mode === "fixtest";
-  let info = {};
-  if (fixing) {
-    const d = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/data.json?t=${Date.now()}`)).json();
-    for (const b of d.books) info[b.isbn] = b;
-    todo = Object.keys(prev).filter(i => info[i] && ((prev[i].missing && (!prev[i].searched || info[i].bam)) || (prev[i].via === "search" && !prev[i].paper)));  // 紙の本と確かめずに保存した本も取り直す
-    if (mode === "fixtest") todo = todo.slice(0, 5);
-  }
-  const db = {}; let ok = 0, miss = 0;
-  for (let n = 0; n < todo.length; n++) {
-    const i = todo[n];
-    st(`${n + 1} / ${todo.length} 件目を読んでいます（取得 ${ok}・商品なし ${miss}）`);
-    let r;
+  let todo;
+  if (mode === "retry") todo = targets.filter(i => pa[i]?.missing || pb[i]?.missing || !pa[i] || !pb[i]);
+  else todo = targets.filter(i => (pa[i]?.fetched || "").slice(0, 7) !== ym || (pb[i]?.fetched || "").slice(0, 7) !== ym);
+  if (mode === "test") todo = todo.slice(0, 5);
+  const A = {}, B = {}; let n = 0, amzOk = 0, bmOk = 0, stop = false;
+  for (const i of todo) {
+    n++; st(`${n} / ${todo.length} 冊目（Amazon ${amzOk}・読書メーター ${bmOk}）`);
+    const lines = [];
     try {
-      if (fixing) {
-        // 読書メーターのページに載っていた商品番号があれば、それを使う
-        const f = info[i].bam ? {asin: info[i].bam} : await searchAmazon(info[i]);
-        if (f.captcha) r = {captcha: true};
-        else if (!f.asin) r = {missing: true, searched: true};
-        else { await sleep(2000); r = {...(await readAmazon(i, f.asin)), asin: f.asin, via: "search"}; }
-      } else {
-        const known = bamOf[i] || (prev[i]?.via === "search" ? prev[i].asin : null);  // 紙の本の番号がわかっていれば、そのページを直接読む
-        r = {...(await readAmazon(i, known)), ...(known ? {asin: known, via: "search"} : {})};
+      // ── Amazon ──
+      let asin = pa[i]?.asin || isbn10(i), r = await amazonPage(asin), how = pa[i]?.asin ? "保存済みの番号" : "ISBN-10";
+      if (r.missing) { await wait(); const f = await amazonSearch(i); if (f.captcha) r = f; else if (f.asin) { asin = f.asin; how = "ISBN-13で検索"; await wait(); r = await amazonPage(asin); } }
+      if (r.captcha) { log(`${i} Amazonで画像認証が出たので止めます。Amazonを普通に開いて認証を済ませてから、もう一度実行してください。`); stop = true; }
+      else {
+        A[i] = r.missing ? {missing: true, fetched: today} : {rating: r.rating, count: r.count, asin, fetched: today};
+        if (!r.missing) amzOk++;
+        lines.push(`Amazon[${how}] ${r.missing ? "見つからない" : `${asin} ★${r.rating} ${r.count}件 ${r.title || ""}`}`);
       }
-    } catch (e) { r = {error: String(e).slice(0, 80)}; }
-    if (r.captcha) {
-      log(`${i} 画像認証が出たので止めます。Amazonを普通に開いて認証を済ませてから、もう一度実行してください。`);
-      break;
-    }
-    log(`${i} ${JSON.stringify(r)}`);
-    if (r.error) { await sleep(5000); continue; }
-    if (r.missing) miss++; else ok++;
-    db[i] = {rating: r.rating ?? null, count: r.count ?? 0, missing: !!r.missing, fetched: today,
-             ...(r.asin ? {asin: r.asin, via: "search", paper: true} : {}), ...(r.searched ? {searched: today} : {})};
-    if (mode !== "test" && mode !== "fixtest" && Object.keys(db).length % 50 === 0) { await save(token, db); log("— 途中まで保存しました —"); }
-    await sleep(3000 + Math.random() * 3000);
+      if (stop) break;
+      // ── 読書メーター ──
+      await wait();
+      let b = await bookmeter(isbn10(i)), bhow = "ISBN-10";
+      if (b.missing && A[i] && !A[i].missing && asin !== isbn10(i)) { await wait(); b = await bookmeter(asin); bhow = "商品番号"; }
+      B[i] = b.missing ? {missing: true, fetched: today} : {...b, asin: A[i]?.asin, fetched: today};
+      if (!b.missing) bmOk++;
+      lines.push(`読書メーター[${bhow}] ${b.missing ? "見つからない" : `登録${b.reg} 感想${b.rev} 評価${b.pct}%`}`);
+    } catch (e) { lines.push("エラー " + String(e).slice(0, 80)); }
+    log(`${i}  ` + lines.join("　／　"));
+    if (saving && n % 40 === 0) { await save(token, "data/amazon.json", A, "Amazonの評価を更新（拡張機能）"); await save(token, "data/bookmeter.json", B, "読書メーターの評価を更新（拡張機能）"); log("— 途中まで保存しました —"); }
+    await wait();
   }
-  if (mode !== "test" && mode !== "fixtest" && Object.keys(db).length) await save(token, db);
-  const result = `取得 ${ok}・商品なし ${miss}（対象 ${todo.length}）`;
-  st((mode === "test" || mode === "fixtest" ? "試し読み終了（保存していません）：" : "終了：") + result);
+  if (saving && Object.keys(A).length) await save(token, "data/amazon.json", A, "Amazonの評価を更新（拡張機能）");
+  if (saving && Object.keys(B).length) await save(token, "data/bookmeter.json", B, "読書メーターの評価を更新（拡張機能）");
+  // 読書メーターで見つからなかった本は、GitHub 側の書名検索を起動する
+  const bmMiss = Object.values(B).filter(v => v.missing).length;
+  if (saving && bmMiss) {
+    const cur = await gh("GET", "trigger/search.txt?ref=main&t=" + Date.now(), token);
+    await gh("PUT", "trigger/search.txt", token, {message: "読書メーター：書名で探し直す（拡張機能から起動）", content: b64(`LIMIT=0 ${Date.now()}\n`), sha: cur && cur.sha, branch: "main"});
+    log(`— 読書メーターで見つからなかった ${bmMiss} 冊の書名検索を GitHub で始めました —`);
+  }
+  const result = `Amazon ${amzOk}・読書メーター ${bmOk}（対象 ${todo.length}）`;
+  st((saving ? "終了：" : "試し読み終了（保存していません）：") + result);
   if (mode === "full" || mode === "auto") await chrome.storage.local.set({lastMonth: ym, lastResult: result});
   await chrome.storage.local.set({running: 0});
   if (mode === "auto") setTimeout(() => window.close(), 5000);

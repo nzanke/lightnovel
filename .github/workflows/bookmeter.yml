@@ -1,4 +1,4 @@
-name: 読書メーター取得
+name: 毎月の書誌の取り込み
 on:
   workflow_dispatch:
     inputs:
@@ -17,19 +17,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - name: 件数の上限を決める（合図ファイルの LIMIT= を使う）
-        run: |
-          L="${{ github.event.inputs.limit }}"
-          if [ "${{ github.event_name }}" = "push" ]; then L=$(grep -o 'LIMIT=[0-9]*' trigger/bookmeter.txt | cut -d= -f2); fi
-          echo "LIMIT=${L:-0}" >> $GITHUB_ENV
       - name: ラノベの杜から書誌を取り込む
-        if: github.event_name == 'schedule'
-        run: python scripts/fetch_books.py && python scripts/build.py
-      - run: python scripts/fetch_bookmeter.py
-      - name: 見つからなかった本を書名で探し直す
-        run: pip install playwright && python -m playwright install --with-deps chromium && LIMIT=0 python scripts/search_bookmeter.py
+        run: python scripts/fetch_books.py
       - run: python scripts/build.py
       - run: |
           git config user.name nzanke && git config user.email nzanke@users.noreply.github.com
-          git add data docs && (git commit -m "読書メーターの評価を更新" || true)
+          git add data docs && (git commit -m "書誌を更新" || true)
           git pull --rebase -X theirs -q && git push

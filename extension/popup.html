@@ -1,11 +1,10 @@
 <!doctype html><meta charset="utf-8">
-<style>body{width:300px;font:13px "BIZ UDPGothic",sans-serif;padding:8px}input{width:100%;box-sizing:border-box;margin:4px 0 8px}button{width:100%;margin:3px 0;padding:6px;font:inherit}#st{color:#555;margin-top:6px;line-height:1.5}</style>
+<style>body{width:320px;font:13px "BIZ UDPGothic",sans-serif;padding:8px}input{width:100%;box-sizing:border-box;margin:4px 0 8px}button{width:100%;margin:3px 0;padding:6px;font:inherit}#st{color:#555;margin-top:6px;line-height:1.5}</style>
 <div>GitHubの鍵（Fine-grained token）</div>
 <input id="tok" type="password" placeholder="github_pat_...">
 <button id="save">鍵を保存</button>
-<button id="test">試しに読む（5件・保存しない）</button>
-<button id="run">今すぐ全件取得して保存</button>
-<button id="fixtest">見つからなかった本を探し直す（試し5件・保存しない）</button>
-<button id="fix">見つからなかった本を探し直して保存</button>
+<button id="test">試しに読む（5冊・保存しない）</button>
+<button id="run">今月の分をすべて取得して保存</button>
+<button id="retry">見つからなかった本だけやり直す</button>
 <div id="st"></div>
 <script src="popup.js"></script>
