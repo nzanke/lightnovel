@@ -1,4 +1,6 @@
 let D, view = "rank", sortKey = "score";
+let showImg = false;
+try { showImg = localStorage.getItem("ln-img") === "1"; } catch (e) {}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt = (n) => n == null ? "—" : Number(n).toLocaleString("ja-JP");
@@ -28,6 +30,7 @@ window.onhashchange = () => { view = (location.hash || "#rank").slice(1); render
 document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { sortKey = b.dataset.k; render(); });
 ["month", "label", "award", "newonly"].forEach(id => $(id).onchange = render);
 $("q").oninput = render;
+$("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
 $("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.remove("on")); $("award").checked = $("newonly").checked = false; render(); };
 $("prev").onclick = () => stepMonth(1); $("next").onclick = () => stepMonth(-1);
@@ -58,7 +61,11 @@ function render() {
   xs = [...xs].sort((a, b) => (val(b, sortKey) - val(a, sortKey)) || ((b.score || 0) - (a.score || 0)));
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));
   heatTable = mkHeat(all);
-  $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="6" class="empty">該当する本がありません</td></tr>`;
+  $("ibtn").classList.toggle("act", showImg); $("ibtn").setAttribute("aria-pressed", showImg);
+  document.body.classList.toggle("noimg", !showImg);
+  document.querySelector(".gwrap").hidden = showImg; $("gal").hidden = !showImg;
+  if (showImg) { $("gal").innerHTML = xs.slice(0, 300).map((b, n) => card(b, n + 1)).join("") || '<p class="empty">該当する本がありません</p>'; }
+  else $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="6" class="empty">該当する本がありません</td></tr>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
   $("count").textContent = `${xs.length}冊を表示（${xs.length > 300 ? "上位300冊まで。" : ""}この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
 }
@@ -85,6 +92,18 @@ function row(b, n, maxPt) {
   return `<tr><td class="g-n">${rk}</td>
   <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b><small>${esc(b.l)}</small></div></td><td class="g-a" title="${esc(b.a)}">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
   ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td></tr>`;
+}
+function icons(b, s) {
+  return `<span class="ics"><i class="ic f${b.f === "文" ? "b" : "t"}" title="${b.f === "文" ? "文庫" : "単行本"}">${b.f}</i>`
+    + (b.new ? '<i class="ic nw" title="新シリーズ">新</i>' : `<i class="ic vo" title="${b.v ?? ""}巻">${b.v ?? "外"}</i>`)
+    + (s.aw.length ? `<i class="ic aw" title="${esc(s.aw.join(" "))}">賞</i>` : '<i class="ic sp"></i>') + "</span>";
+}
+function card(b, n) {
+  const s = D.series[b.s], hp = heat("score", b.score);
+  return `<div class="gc" onclick="openSeries('${esc(b.s)}')">
+  <div class="gimg">${cover(b)}<span class="grk${n <= 3 ? " md" + n : ""}">${n}</span><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></div>
+  <div class="gtx">${icons(b, s)}<b>${esc(b.t)}</b><small>${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</small>
+  <small class="gn">Amazon ${b.ac != null ? fmt(b.ac) + "・★" + (b.ar ?? "—") : "—"}　読メ ${b.br != null ? fmt(b.br) : "—"}</small></div></div>`;
 }
 function openSeries(k) {
   if (!k) return;
