@@ -58,7 +58,7 @@ function render() {
   xs = [...xs].sort((a, b) => (val(b, sortKey) - val(a, sortKey)) || ((b.score || 0) - (a.score || 0)));
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));
   heatTable = mkHeat(all);
-  $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="5" class="empty">該当する本がありません</td></tr>`;
+  $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="6" class="empty">該当する本がありません</td></tr>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
   $("count").textContent = `${xs.length}冊を表示（${xs.length > 300 ? "上位300冊まで。" : ""}この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
 }
@@ -83,7 +83,7 @@ function row(b, n, maxPt) {
   const amz = b.ac != null ? `<td class="g-c${ha && ha < 3 ? " h" + ha : ""}">${fmt(b.ac)}<small>★${b.ar ?? "—"}</small></td>` : `<td class="g-c na">—</td>`;
   const bmt = b.br != null ? `<td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${fmt(b.br)}<small>${b.bp != null ? b.bp + "%" : "—"}</small></td>` : `<td class="g-c na">—</td>`;
   return `<tr><td class="g-n">${rk}</td>
-  <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b><small>${esc(b.a)}　${esc(b.l)}</small></div></td>
+  <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b><small>${esc(b.l)}</small></div></td><td class="g-a" title="${esc(b.a)}">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
   ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td></tr>`;
 }
 function openSeries(k) {
