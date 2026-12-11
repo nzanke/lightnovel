@@ -53,6 +53,7 @@ function render() {
   xs = [...xs].sort((a, b) => (val(b, sortKey) - val(a, sortKey)) || ((b.score || 0) - (a.score || 0)));
   kpi(all, m); moves(all);
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));
+  heatTable = mkHeat(all);
   $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="5" class="empty">該当する本がありません</td></tr>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
   $("count").textContent = `${xs.length}冊を表示（${xs.length > 300 ? "上位300冊まで。" : ""}この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
@@ -74,15 +75,27 @@ function moves(all) {
     (aw.length ? `<div class="mv"><span class="mv-h solo">受賞作</span>${aw.map(b => chip(b, b.aw.replace(/^\[|\]$/g, "").replace(/＜.*/, ""))).join("")}</div>` : "") +
     (hi.length ? `<div class="mv"><span class="mv-h up">Amazon高評価</span>${hi.map(b => chip(b, "★" + b.ar)).join("")}</div>` : "");
 }
+let heatTable = {};
+function mkHeat(all) {
+  const h = {};
+  for (const k of ["score", "ac", "br"]) {
+    const v = all.map(b => b[k] || 0).filter(x => x > 0).sort((a, b) => b - a);
+    const at = (p) => v[Math.max(0, Math.ceil(v.length * p) - 1)] ?? Infinity;
+    h[k] = [at(.03), at(.10), at(.25)];
+  }
+  return h;
+}
+function heat(k, x) { const t = heatTable[k]; if (!x || !t) return 0; return x >= t[0] ? 1 : x >= t[1] ? 2 : x >= t[2] ? 3 : 0; }
 function row(b, n, maxPt) {
   const s = D.series[b.s];
   const rk = n <= 3 ? `<span class="md md${n}">${n}</span>` : n;
   const tags = (b.new ? '<span class="tg nw">新シリーズ</span>' : `<span class="tg vo">${b.v ?? "—"}巻／既刊${s.max}</span>`) + (s.aw.length ? '<span class="tg aw">受賞</span>' : "");
-  const amz = b.ac != null ? `<td class="g-c">${fmt(b.ac)}<small>★${b.ar ?? "—"}</small></td>` : `<td class="g-c na">—</td>`;
-  const bmt = b.br != null ? `<td class="g-c">${fmt(b.br)}<small>${b.bp != null ? b.bp + "%" : "—"}</small></td>` : `<td class="g-c na">—</td>`;
+  const ha = heat("ac", b.ac), hb = heat("br", b.br), hp = heat("score", b.score);
+  const amz = b.ac != null ? `<td class="g-c${ha && ha < 3 ? " h" + ha : ""}">${fmt(b.ac)}<small>★${b.ar ?? "—"}</small></td>` : `<td class="g-c na">—</td>`;
+  const bmt = b.br != null ? `<td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${fmt(b.br)}<small>${b.bp != null ? b.bp + "%" : "—"}</small></td>` : `<td class="g-c na">—</td>`;
   return `<tr><td class="g-n">${rk}</td>
   <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${cover(b)}<div class="tx"><b>${esc(b.t)}</b><small>${tags}${esc(b.a)}　${esc(b.l)}</small></div></div></td>
-  ${amz}${bmt}<td class="g-p"><span>${b.score || "—"}</span><u style="width:${Math.round((b.score || 0) / maxPt * 100)}%"></u></td></tr>`;
+  ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span><u class="h${hp}" style="width:${Math.round((b.score || 0) / maxPt * 100)}%"></u></td></tr>`;
 }
 function openSeries(k) {
   if (!k) return;
