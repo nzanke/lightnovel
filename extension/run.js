@@ -6,7 +6,6 @@ const mode = new URLSearchParams(location.search).get("mode") || "test";   // te
 const st = (s) => document.getElementById("st").textContent = s;
 const log = (s) => { const el = document.getElementById("log"); el.textContent = s + "\n" + el.textContent.slice(0, 30000); };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-const wait = () => sleep(2500 + Math.random() * 2500);
 function isbn10(i) { const b = i.slice(3, 12); let s = 0; for (let k = 0; k < 9; k++) s += (10 - k) * +b[k]; const c = (11 - s % 11) % 11; return b + (c === 10 ? "X" : c); }
 function b64(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
 function unb64(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0))); }
@@ -81,33 +80,42 @@ const raw = async (p) => { try { return await (await fetch(`https://raw.githubus
   else todo = targets.filter(i => (pa[i]?.fetched || "").slice(0, 7) !== ym || (pb[i]?.fetched || "").slice(0, 7) !== ym);
   if (mode === "test") todo = todo.slice(0, 5);
   const A = {}, B = {}; let n = 0, amzOk = 0, bmOk = 0, stop = false;
-  for (const i of todo) {
-    n++; st(`${n} / ${todo.length} 冊目（Amazon ${amzOk}・読書メーター ${bmOk}）`);
+  // サイトごとの順番待ち：同じサイトへの読み込みは 2.5〜5 秒空ける。Amazon と読書メーターは同時に進める
+  const limiter = () => { let last = 0, chain = Promise.resolve();
+    return (fn) => { const p = chain.then(async () => { const w = last + 2500 + Math.random() * 2500 - Date.now(); if (w > 0) await sleep(w);
+      try { return await fn(); } finally { last = Date.now(); } }); chain = p.catch(() => {}); return p; }; };
+  const amz = limiter(), bmq = limiter();
+  async function one(i) {
+    if (stop) return;
     const lines = [];
     try {
+      const bmFirst = bmq(() => bookmeter(isbn10(i)));   // 読書メーター（ISBN-10）は Amazon と同時に始める
       // ── Amazon ──
-      // 保存済みの番号は、紙の本と確かめたもの（ISBN-13検索で取った番号）だけ使う。以前の版が保存したKindle版の番号は使わない
-      const known = pa[i]?.paper ? pa[i].asin : null;
-      let asin = known || isbn10(i), r = await amazonPage(asin), how = known ? "保存済みの番号" : "ISBN-10";
-      if (r.missing) { await wait(); const f = await amazonSearch(i); if (f.captcha) r = f; else if (f.asin) { asin = f.asin; how = "ISBN-13で検索"; await wait(); r = await amazonPage(asin); } }
-      if (r.captcha) { log(`${i} Amazonで画像認証が出たので止めます。Amazonを普通に開いて認証を済ませてから、もう一度実行してください。`); stop = true; }
+      const known = pa[i]?.paper ? pa[i].asin : null;  // 紙の本と確かめた番号だけ使う
+      let asin = known || isbn10(i), how = known ? "保存済みの番号" : "ISBN-10";
+      let r = await amz(() => amazonPage(asin));
+      if (r.missing) { const f = await amz(() => amazonSearch(i)); if (f.captcha) r = f; else if (f.asin) { asin = f.asin; how = "ISBN-13で検索"; r = await amz(() => amazonPage(asin)); } }
+      if (r.captcha) { stop = true; log(`${i} Amazonで画像認証が出たので止めます。Amazonを普通に開いて認証を済ませてから、もう一度実行してください。`); }
       else {
         A[i] = r.missing ? {missing: true, fetched: today} : {rating: r.rating, count: r.count, asin, fetched: today, ...(asin !== isbn10(i) ? {paper: true} : {})};
         if (!r.missing) amzOk++;
         lines.push(`Amazon[${how}] ${r.missing ? "見つからない" : `${asin} ★${r.rating} ${r.count}件 ${r.title || ""}`}`);
       }
-      if (stop) break;
       // ── 読書メーター ──
-      await wait();
-      let b = await bookmeter(isbn10(i)), bhow = "ISBN-10";
-      if (b.missing && A[i] && !A[i].missing && asin !== isbn10(i)) { await wait(); b = await bookmeter(asin); bhow = "商品番号"; }
+      let b = await bmFirst, bhow = "ISBN-10";
+      if (b.missing && A[i] && !A[i].missing && asin !== isbn10(i)) { b = await bmq(() => bookmeter(asin)); bhow = "商品番号"; }
       B[i] = b.missing ? {missing: true, fetched: today} : {...b, asin: A[i]?.asin, fetched: today};
       if (!b.missing) bmOk++;
       lines.push(`読書メーター[${bhow}] ${b.missing ? "見つからない" : `登録${b.reg} 感想${b.rev} 評価${b.pct}%`}`);
     } catch (e) { lines.push("エラー " + String(e).slice(0, 80)); }
+    n++; st(`${n} / ${todo.length} 冊目（Amazon ${amzOk}・読書メーター ${bmOk}）`);
     log(`${i}  ` + lines.join("　／　"));
-    if (saving && n % 40 === 0) { await save(token, "data/amazon.json", A, "Amazonの評価を更新（拡張機能）"); await save(token, "data/bookmeter.json", B, "読書メーターの評価を更新（拡張機能）"); log("— 途中まで保存しました —"); }
-    await wait();
+  }
+  // 40冊ずつ区切って、3冊を同時に進める（各サイトの順番待ちで間隔は保たれる）。区切りごとに保存
+  for (let k = 0; k < todo.length && !stop; k += 40) {
+    const chunk = todo.slice(k, k + 40); let q = 0;
+    await Promise.all([0, 1, 2].map(async () => { while (q < chunk.length && !stop) await one(chunk[q++]); }));
+    if (saving && k + 40 < todo.length) { await save(token, "data/amazon.json", A, "Amazonの評価を更新（拡張機能）"); await save(token, "data/bookmeter.json", B, "読書メーターの評価を更新（拡張機能）"); log("— 途中まで保存しました —"); }
   }
   if (saving && Object.keys(A).length) await save(token, "data/amazon.json", A, "Amazonの評価を更新（拡張機能）");
   if (saving && Object.keys(B).length) await save(token, "data/bookmeter.json", B, "読書メーターの評価を更新（拡張機能）");
