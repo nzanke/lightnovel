@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ラノベ注目度</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=202612111600">
+</head><body>
+<header><h1>ラノベ注目度</h1><p id="upd"></p></header>
+<nav id="tabs">
+  <button data-tab="rank" class="on">注目度ランキング</button>
+  <button data-tab="new">新シリーズ</button>
+  <button data-tab="search">検索・絞り込み</button>
+</nav>
+<section id="ctrl">
+  <label>発売月 <select id="month"></select></label>
+  <label>並び順 <select id="sort">
+    <option value="score">注目度（評価数＋登録数）</option>
+    <option value="ac">Amazonの評価数</option>
+    <option value="ar">Amazonの評価</option>
+    <option value="br">読書メーターの登録数</option>
+    <option value="bp">読書メーターの評価</option>
+    <option value="max">シリーズの巻数</option>
+    <option value="d">発売日</option>
+  </select></label>
+  <div id="filters" hidden>
+    <input id="q" type="search" placeholder="タイトル・著者・イラスト">
+    <label>レーベル <select id="label"><option value="">すべて</option></select></label>
+    <label><input type="checkbox" id="award"> 受賞作のシリーズだけ</label>
+    <label><input type="checkbox" id="newonly"> 新シリーズだけ</label>
+  </div>
+</section>
+<p id="count"></p>
+<ol id="list"></ol>
+<dialog id="series"><div id="sbody"></div><button id="close">閉じる</button></dialog>
+<footer>書誌：<a href="https://ranobe-mori.net/">ラノベの杜</a>　評価：Amazon・<a href="https://bookmeter.com/">読書メーター</a>（毎月更新）</footer>
+<script src="app.js?v=202612111600"></script>
+</body></html>

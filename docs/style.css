@@ -1,0 +1,37 @@
+:root{--fg:#222;--sub:#666;--line:#ddd;--acc:#1a5fb4}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:860px;padding:0 12px 40px;color:var(--fg);font:15px/1.6 "BIZ UDPGothic",sans-serif}
+.num,time,.isbn{font-family:"BIZ UDGothic",monospace}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:14px 0 6px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}
+#upd{margin:0;color:var(--sub);font-size:12px}
+#tabs{display:flex;gap:4px;margin:10px 0}
+#tabs button{flex:1;padding:8px 4px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;cursor:pointer}
+#tabs button.on{background:var(--fg);color:#fff;border-color:var(--fg)}
+#ctrl{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px}
+#ctrl select,#ctrl input[type=search]{font:inherit;padding:4px}
+#filters{display:flex;flex-wrap:wrap;gap:8px 16px;width:100%}
+#filters[hidden]{display:none}
+#q{flex:1 1 220px}
+#count{color:var(--sub);font-size:13px;margin:8px 0 4px}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:2.2em 1fr;gap:0 8px;padding:9px 0;border-bottom:1px solid var(--line);line-height:1.5}
+.rk{font-family:"BIZ UDGothic",monospace;color:var(--sub);text-align:right}
+.tt{font-weight:700}
+.tt a{color:inherit;text-decoration:none;cursor:pointer}
+.tt a:hover{text-decoration:underline}
+.meta{color:var(--sub);font-size:12.5px}
+.nums{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;margin-top:2px}
+.nums b{font-family:"BIZ UDGothic",monospace;font-weight:400}
+.nums a{color:var(--acc)}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--line);padding:0 5px;margin-right:4px}
+.tag.aw{border-color:#b58900;color:#8a6800}
+.tag.nw{border-color:var(--acc);color:var(--acc)}
+.na{color:#aaa}
+dialog{max-width:640px;width:calc(100% - 24px);border:1px solid var(--line);padding:16px}
+dialog h2{font-size:17px;margin:0 0 6px}
+dialog table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+dialog td,dialog th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+#close{margin-top:12px;padding:6px 16px;font:inherit}
+footer{margin-top:24px;color:var(--sub);font-size:12px}
+footer a{color:var(--sub)}
