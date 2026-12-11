@@ -349,3 +349,23 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 @media (max-width:520px){.c-g{width:20px}.g td.g-g{font-size:11px;padding:4px 1px}.g td.g-g .lg{display:none}.g td.g-g .sh{display:inline}}
 .top-in,.wrap,.foot{max-width:1080px}
 @media (max-width:520px){.c-p{width:34px}.c-g{width:18px}.c-f{width:18px}}
+/* ── スマホ：表と文字を全体に小さくして作品名に幅を回す ── */
+@media (max-width:520px){
+  .wrap{padding-left:8px;padding-right:8px}
+  .c-n{width:18px}.c-v{width:18px}.c-a{width:58px}.c-c{width:30px}.c-s{width:22px}.c-p{width:30px}.c-f{width:16px}.c-g{width:16px}
+  .g th,.g td,.g thead th,.g thead tr:nth-child(2) th{padding:3px 2px}
+  .g thead th,.g thead tr:nth-child(2) th{font-size:9px}
+  .g td.g-n{font-size:9px;padding:3px 0}
+  .g td.g-t .row b{font-size:11px}
+  .g td.g-v{font-size:10px;padding:3px 0}
+  .g td.g-a{font-size:9px;padding:3px 2px}
+  .g td.g-c,.g td.g-s{font-size:10px}
+  .g td.g-p{padding:3px 1px}
+  .g td.g-p span.pt{min-width:26px;height:18px;font-size:10px;padding:0 2px}
+  .g td.g-f,.g td.g-g{font-size:9px;padding:3px 0}
+  body.noimg .g td{padding-top:3px;padding-bottom:3px}
+  .ic{width:16px;height:15px;font-size:9px}
+  .dctl button{width:32px;height:32px}.dctl select{height:32px;font-size:13px}
+  .pbtn{height:32px;font-size:13px;padding:0 10px}
+  .dday .dstat{font-size:11px}
+}
