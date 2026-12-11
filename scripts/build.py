@@ -76,6 +76,12 @@ def cp(x, y):
 
 STOPWORDS = json.load(open(Path(__file__).resolve().parent / "series_stopwords.json"))
 STOP = re.compile("|".join(re.escape(tkey(w)) for w in sorted(STOPWORDS, key=len, reverse=True)))
+def series_name(t):
+    """シリーズの名前：最初の本の書名から、出し直しの語と末尾の巻数・副題を除く"""
+    t = re.sub(r"^【[^】]*】", "", REISSUE.sub("", nfkc(t))).strip()
+    base, v, numbered = parse_title(t)
+    return (base if numbered else t).strip("　 ")
+
 def assign_series(rows):
     """同じ著者で、書名の頭6文字以上（短い書名は丸ごと）が一致する本を同じシリーズとし、発売順に巻数を数える。
     出し直し（新装版・文庫化など、同じ書名がすでにある本）は数えず、元の本と同じ巻数にする"""
@@ -133,7 +139,7 @@ def main():
     awards = {}
     for b in books:
         if b["note"].startswith("["): awards.setdefault(b["series"]["id"], set()).add(b["note"])
-    out_series = {k: {"n": s["name"], "a": s["author"], "l": s["label"], "max": s["n"], "aw": sorted(awards.get(k, [])), "f": s["first"]} for k, s in used.items()}
+    out_series = {k: {"n": series_name(s["name"]), "a": s["author"], "l": s["label"], "max": s["n"], "aw": sorted(awards.get(k, [])), "f": s["first"]} for k, s in used.items()}
     for b in out_books: b["score"] = (b["ac"] or 0) + (b["br"] or 0)  # 注目度＝Amazonの評価の数＋読書メーターの登録数
     (ROOT / "docs").mkdir(exist_ok=True)
     json.dump({"cats": ["ラノベ・文庫", "ラノベ・単行本", "女性向け・文庫", "女性向け・単行本", "ティーンズラブ", "一般・文庫", "一般・単行本", "その他"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
