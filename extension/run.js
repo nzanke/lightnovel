@@ -77,7 +77,7 @@ const raw = async (p) => { try { return await (await fetch(`https://raw.githubus
   const pa = await raw("data/amazon.json"), pb = await raw("data/bookmeter.json");
   const ym = new Date().toISOString().slice(0, 7), today = new Date().toISOString().slice(0, 10);
   let todo;
-  if (mode === "retry") todo = targets.filter(i => pa[i]?.missing || pb[i]?.missing || !pa[i] || !pb[i]);
+  if (mode === "retry") todo = targets.filter(i => pa[i]?.missing || pb[i]?.missing || !pa[i] || !pb[i] || (pa[i]?.via === "search" && !pa[i]?.paper));
   else todo = targets.filter(i => (pa[i]?.fetched || "").slice(0, 7) !== ym || (pb[i]?.fetched || "").slice(0, 7) !== ym);
   if (mode === "test") todo = todo.slice(0, 5);
   const A = {}, B = {}; let n = 0, amzOk = 0, bmOk = 0, stop = false;
@@ -86,11 +86,13 @@ const raw = async (p) => { try { return await (await fetch(`https://raw.githubus
     const lines = [];
     try {
       // ── Amazon ──
-      let asin = pa[i]?.asin || isbn10(i), r = await amazonPage(asin), how = pa[i]?.asin ? "保存済みの番号" : "ISBN-10";
+      // 保存済みの番号は、紙の本と確かめたもの（ISBN-13検索で取った番号）だけ使う。以前の版が保存したKindle版の番号は使わない
+      const known = pa[i]?.paper ? pa[i].asin : null;
+      let asin = known || isbn10(i), r = await amazonPage(asin), how = known ? "保存済みの番号" : "ISBN-10";
       if (r.missing) { await wait(); const f = await amazonSearch(i); if (f.captcha) r = f; else if (f.asin) { asin = f.asin; how = "ISBN-13で検索"; await wait(); r = await amazonPage(asin); } }
       if (r.captcha) { log(`${i} Amazonで画像認証が出たので止めます。Amazonを普通に開いて認証を済ませてから、もう一度実行してください。`); stop = true; }
       else {
-        A[i] = r.missing ? {missing: true, fetched: today} : {rating: r.rating, count: r.count, asin, fetched: today};
+        A[i] = r.missing ? {missing: true, fetched: today} : {rating: r.rating, count: r.count, asin, fetched: today, ...(asin !== isbn10(i) ? {paper: true} : {})};
         if (!r.missing) amzOk++;
         lines.push(`Amazon[${how}] ${r.missing ? "見つからない" : `${asin} ★${r.rating} ${r.count}件 ${r.title || ""}`}`);
       }
