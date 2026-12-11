@@ -82,14 +82,25 @@ async function save(token, path, db, message) {
     }
   }
 }
-const raw = async (p) => { try { return await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/${p}?t=${Date.now()}`, {cache: "no-store"})).json(); } catch (e) { return {}; } };
+// GitHub のファイルを読む。配信の一時保存で古い中身が返らないよう、API から直接読む（鍵があれば使う）
+let TOKEN = null;
+const raw = async (p) => {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}?ref=main&t=${Date.now()}`, {cache: "no-store",
+      headers: {Accept: "application/vnd.github.raw+json", ...(TOKEN ? {Authorization: `Bearer ${TOKEN}`} : {})}});
+    if (r.ok) return await r.json();
+  } catch (e) {}
+  try { return await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/${p}?t=${Date.now()}`, {cache: "no-store"})).json(); } catch (e) { return {}; }
+};
 
 (async () => {
   const {token} = await chrome.storage.local.get("token");
+  TOKEN = token || null;
   const saving = mode !== "test";
   if (saving && !token) { st("GitHubの鍵が未設定です。拡張機能のボタンから保存してください。"); return; }
   await chrome.storage.local.set({running: Date.now()});
   const tj = await raw("docs/targets.json");
+  log(`対象の一覧：${Array.isArray(tj) ? tj.length : 0} 冊（GitHubから読み込み）`);
   const targets = Array.isArray(tj) ? tj.filter(i => /^978\d{10}$/.test(i)) : [];
   const pa = await raw("data/amazon.json"), pb = await raw("data/bookmeter.json");
   const ym = new Date().toISOString().slice(0, 7), today = new Date().toISOString().slice(0, 10);

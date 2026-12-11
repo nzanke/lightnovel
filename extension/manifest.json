@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ラノベ注目度 Amazon評価取得",
-  "version": "2.6",
+  "version": "2.7",
   "description": "nzanke/lightnovel の対象書籍について、Amazon と読書メーターの評価を取得して GitHub に保存します。",
   "permissions": [
     "storage",
