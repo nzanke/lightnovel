@@ -312,3 +312,28 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 /* 月の行の部品は四角に */
 .dctl button,.dctl select,.pbtn{border-radius:var(--r-sm)}
 #fbtn span:not(:empty){border-radius:var(--r-sm)}
+
+/* ── 表の見出し：2段・各セル1行 ── */
+.c-n{width:44px}.c-v{width:48px}.c-p{width:80px}.c-f{width:64px}.c-c{width:88px}.c-s{width:64px}
+.g thead th{white-space:nowrap;padding:8px;font-size:12px;line-height:1.5;vertical-align:middle;text-overflow:clip}
+.g thead tr:nth-child(2) th{padding:4px 8px;font-size:12px;font-weight:700}
+.g thead th .sic{display:inline;margin-left:4px;font-size:12px;line-height:1}
+.g thead th .sh{display:none}
+/* 見出しの寄せは中身に合わせる：文字は左、数字は右、記号は中央 */
+.g thead th.g-t,.g thead th.g-a{text-align:left}
+.g thead th.g-c{text-align:right}
+.g thead th.g-n,.g thead th.g-v,.g thead th.g-s,.g thead th.g-p,.g thead th.g-f,.g thead th.g-h{text-align:center}
+@media (max-width:520px){
+  .c-n{width:22px}.c-v{width:22px}.c-a{width:36px}.c-c{width:34px}.c-s{width:26px}.c-p{width:38px}.c-f{width:24px}
+  .g thead th,.g thead tr:nth-child(2) th{padding:4px 2px;font-size:10px}
+  .g thead th .lg{display:none}
+  .g thead th .sh{display:inline}
+  .g thead th .sic{display:none}
+  .g thead th.so.on .sic{display:inline;margin-left:1px;font-size:10px}
+  .g thead th.g-c{text-align:right}
+  .g td.g-f{font-size:9px;padding:4px 1px}
+}
+.g td.g-f .sh{display:none}
+@media (max-width:520px){.g td.g-f .lg{display:none}.g td.g-f .sh{display:inline}.g td.g-f{font-size:11px}}
+/* 新シリーズの「新」は色を付けない */
+.g td.g-v.nw,.gtx b em.vol.nw,.g td.g-t .row em.vol.nw{color:var(--sub);font-family:var(--disp)}

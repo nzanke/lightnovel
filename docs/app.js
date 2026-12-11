@@ -110,7 +110,7 @@ function row(b, n, maxPt) {
   const bmt = b.br != null ? `<td class="g-c">${fmt(b.bv ?? 0)}</td><td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${fmt(b.br)}</td>` : `<td class="g-c na">—</td><td class="g-c na">—</td>`;
   return `<tr><td class="g-n">${rk}</td>
   <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b></div></td>${vol}<td class="g-a" title="${esc(b.a)}">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
-  ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td><td class="g-f">${b.f === "文" ? "文庫" : "単行本"}</td></tr>`;
+  ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td><td class="g-f"><span class="lg">${b.f === "文" ? "文庫" : "単行本"}</span><span class="sh">${b.f}</span></td></tr>`;
 }
 function icons(b, s) {
   return `<span class="ics">`
