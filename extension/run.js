@@ -88,7 +88,7 @@ async function save(token, db) {
   if (fixing) {
     const d = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/data.json?t=${Date.now()}`)).json();
     for (const b of d.books) info[b.isbn] = b;
-    todo = Object.keys(prev).filter(i => info[i] && ((prev[i].missing && (!prev[i].searched || info[i].bam)) || (prev[i].via === "search" && info[i].bam && prev[i].asin !== info[i].bam)));
+    todo = Object.keys(prev).filter(i => info[i] && ((prev[i].missing && (!prev[i].searched || info[i].bam)) || (prev[i].via === "search" && !prev[i].paper)));  // 紙の本と確かめずに保存した本も取り直す
     if (mode === "fixtest") todo = todo.slice(0, 5);
   }
   const db = {}; let ok = 0, miss = 0;
@@ -116,7 +116,7 @@ async function save(token, db) {
     if (r.error) { await sleep(5000); continue; }
     if (r.missing) miss++; else ok++;
     db[i] = {rating: r.rating ?? null, count: r.count ?? 0, missing: !!r.missing, fetched: today,
-             ...(r.asin ? {asin: r.asin, via: "search"} : {}), ...(r.searched ? {searched: today} : {})};
+             ...(r.asin ? {asin: r.asin, via: "search", paper: true} : {}), ...(r.searched ? {searched: today} : {})};
     if (mode !== "test" && mode !== "fixtest" && Object.keys(db).length % 50 === 0) { await save(token, db); log("— 途中まで保存しました —"); }
     await sleep(3000 + Math.random() * 3000);
   }
