@@ -670,24 +670,40 @@
 "via": "search"
 },
 "9784868541691": {
-"missing": true,
+"id": "23245590",
+"reg": 7,
+"rev": null,
+"pct": null,
 "fetched": "2026-12-11",
-"searched": "2026-12-11"
+"via": "search",
+"asin": "B0GN52VXNN"
 },
 "9784868541455": {
-"missing": true,
+"id": "23549678",
+"reg": 3,
+"rev": null,
+"pct": null,
 "fetched": "2026-12-11",
-"searched": "2026-12-11"
+"via": "search",
+"asin": "B0GWNMVZPT"
 },
 "9784868541462": {
-"missing": true,
+"id": "23556130",
+"reg": 8,
+"rev": 1,
+"pct": 33,
 "fetched": "2026-12-11",
-"searched": "2026-12-11"
+"via": "search",
+"asin": "B0GH4F5X1C"
 },
 "9784434385902": {
-"missing": true,
+"id": "20454970",
+"reg": 3,
+"rev": 1,
+"pct": 67,
 "fetched": "2026-12-11",
-"searched": "2026-12-11"
+"via": "search",
+"asin": "4434311697"
 },
 "9784434385926": {
 "id": "23675336",
@@ -734,9 +750,13 @@
 "fetched": "2026-12-11"
 },
 "9784825000544": {
-"missing": true,
+"id": "23446500",
+"reg": 81,
+"rev": 16,
+"pct": 57,
 "fetched": "2026-12-11",
-"searched": "2026-12-11"
+"via": "search",
+"asin": "B0GJ3B6R62"
 },
 "9784825000551": {
 "id": "23616708",
@@ -1151,14 +1171,22 @@
 "searched": "2026-12-11"
 },
 "9784824207838": {
-"missing": true,
+"id": "23540071",
+"reg": 5,
+"rev": null,
+"pct": null,
 "fetched": "2026-12-11",
-"searched": "2026-12-11"
+"via": "search",
+"asin": "B0GQD62JGF"
 },
 "9784824207845": {
-"missing": true,
+"id": "23540072",
+"reg": 4,
+"rev": 1,
+"pct": 100,
 "fetched": "2026-12-11",
-"searched": "2026-12-11"
+"via": "search",
+"asin": "B0H359L29R"
 },
 "9784101803432": {
 "id": "23620223",
