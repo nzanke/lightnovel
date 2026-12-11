@@ -30,13 +30,16 @@ def from_tsv(year):
 TAG = re.compile(r"<[^>]+>")
 def clean(s): return html.unescape(TAG.sub("", s)).strip()
 
-def from_month(y, m):
+def from_month(y, m, tries=3):
     try:
         h = get(f"https://ranobe-mori.net/{y}/{m:02d}/").decode("utf-8", "ignore")
     except urllib.error.HTTPError as e:
         if e.code == 404: return []  # まだページのない先の月
         raise
-    # 読み込みに失敗した月を黙って0冊にしない（get が3回やり直したうえで失敗したら止まる）
+    # ページを最後まで受け取れたか、表の行の数と読み取った冊数が合うかを確かめ、合わなければ読み直す
+    expect = h.count('<tr class="book-info">')
+    if "</html>" not in h[-2000:] and tries > 1:
+        time.sleep(5); return from_month(y, m, tries - 1)
     out = []
     # レーベルごとの見出し（h2）で区切る
     for sec in re.split(r'<h2 id="a\d+" class="entry-header">', h)[1:]:
@@ -57,6 +60,10 @@ def from_month(y, m):
                             "illust": clean(d.get("illust", "")), "isbn": clean(d.get("isbn", "")).replace("-", ""),
                             "note": award})
         time.sleep(0)
+    if len(out) != expect:
+        if tries > 1:
+            time.sleep(5); return from_month(y, m, tries - 1)
+        raise SystemExit(f"{y}年{m}月：表の行 {expect} に対して {len(out)} 冊しか読み取れませんでした")
     return out
 
 def main():
