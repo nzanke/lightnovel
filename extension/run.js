@@ -23,7 +23,19 @@ async function amazonPage(asin) {
   const avg = h.match(/acrPopover[\s\S]{0,600}?5つ星のうち\s*([\d.]+)/) || h.match(/5つ星のうち\s*([\d.]+)/);
   const cnt = h.match(/id="acrCustomerReviewText"[^>]*>\s*[(（]?([\d,]+)/);
   const title = (h.match(/id="productTitle"[^>]*>\s*([^<]+)/) || [])[1];
-  return {rating: avg ? +avg[1] : null, count: cnt ? +cnt[1].replace(/,/g, "") : 0, title: title && title.trim().slice(0, 50)};
+  // 紙の本のページには「ISBN-13」の行がある。ない場合（Kindle版など）は、形式ボタンから紙の本（文庫・単行本など）の番号を探す
+  const paper = /ISBN-13/.test(h);
+  let paperAsin = null;
+  if (!paper) {
+    // 形式ボタンごとに区切って読む（隣のボタンのリンクを取り違えないように）
+    const parts = h.split(/(?=id="tmm-grid-swatch-)/).slice(1);
+    for (const part of parts) {
+      const kind = (part.match(/^id="tmm-grid-swatch-([A-Z_]+)"/) || [])[1] || "";
+      const m = part.slice(0, 3000).match(/href="[^"]*\/dp\/([A-Z0-9]{10})/);
+      if (m && !/KINDLE|AUDIO|AUDIBLE|DIGITAL/.test(kind)) { paperAsin = m[1]; break; }
+    }
+  }
+  return {rating: avg ? +avg[1] : null, count: cnt ? +cnt[1].replace(/,/g, "") : 0, title: title && title.trim().slice(0, 50), paper, paperAsin};
 }
 // ISBN-13 で検索して、紙の本の商品番号を取る
 async function amazonSearch(isbn) {
@@ -102,11 +114,13 @@ const raw = async (p) => { try { return await (await fetch(`https://raw.githubus
       let asin = known || isbn10(i), how = known ? "保存済みの番号" : "ISBN-10";
       let r = await amz(() => amazonPage(asin));
       if (r.missing) { const f = await amz(() => amazonSearch(i)); if (f.captcha) r = f; else if (f.asin) { asin = f.asin; how = "ISBN-13で検索"; r = await amz(() => amazonPage(asin)); } }
+      // Kindle版などのページだったら、紙の本のページに乗り換えて読み直す
+      if (!r.missing && !r.captcha && !r.paper && r.paperAsin) { asin = r.paperAsin; how += "→紙の本に乗り換え"; r = await amz(() => amazonPage(asin)); }
       if (r.captcha) { stop = true; log(`${i} Amazonで画像認証が出たので止めます。Amazonを普通に開いて認証を済ませてから、もう一度実行してください。`); }
       else {
-        A[i] = r.missing ? {missing: true, fetched: today} : {rating: r.rating, count: r.count, asin, fetched: today, ...(asin !== isbn10(i) ? {paper: true} : {})};
+        A[i] = r.missing ? {missing: true, fetched: today} : {rating: r.rating, count: r.count, asin, fetched: today, ...(r.paper && asin !== isbn10(i) ? {paper: true} : {}), ...(r.paper ? {} : {notPaper: true})};
         if (!r.missing) amzOk++;
-        lines.push(`Amazon[${how}] ${r.missing ? "見つからない" : `${asin} ★${r.rating} ${r.count}件 ${r.title || ""}`}`);
+        lines.push(`Amazon[${how}] ${r.missing ? "見つからない" : `${asin}${r.paper ? "（紙）" : "（紙の本と確かめられず）"} ★${r.rating} ${r.count}件 ${r.title || ""}`}`);
       }
       // ── 読書メーター ──
       let b = await bmFirst, bhow = knownId ? "保存済みのページ" : "ISBN-10";
