@@ -1,7 +1,7 @@
 name: サイトのデータを作り直す
 on:
   push:
-    paths: ["data/amazon.json", "data/books.json", "scripts/build.py"]
+    paths: ["data/amazon.json"]
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: {group: data, cancel-in-progress: false}
