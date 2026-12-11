@@ -42,7 +42,7 @@ function render() {
   const m = $("month").value, si = $("month").selectedIndex;
   $("prev").disabled = si >= $("month").options.length - 1; $("next").disabled = si <= 0;
   const [y, mo] = m.split("-");
-  $("dday").innerHTML = `<span>${y}</span>${+mo}月<small>発売</small>`;
+  $("dday").innerHTML = `<span>${y}</span>${+mo}月<small>発売</small><i class="dstat">刊行 <b>${D.books.filter(b => b.d.startsWith(m)).length}</b>冊・新シリーズ <b>${D.books.filter(b => b.d.startsWith(m) && b.new).length}</b>作</i>`;
   const all = D.books.filter(b => b.d.startsWith(m));
   let xs = all;
   if (view === "new") xs = xs.filter(b => b.new);
@@ -56,19 +56,11 @@ function render() {
   const nf = [cs.length, q, $("label").value, $("award").checked, $("newonly").checked].filter(Boolean).length;
   $("fcount").textContent = nf ? nf : ""; $("fbtn").classList.toggle("act", nf > 0);
   xs = [...xs].sort((a, b) => (val(b, sortKey) - val(a, sortKey)) || ((b.score || 0) - (a.score || 0)));
-  kpi(all, m);
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));
   heatTable = mkHeat(all);
   $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="5" class="empty">該当する本がありません</td></tr>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
   $("count").textContent = `${xs.length}冊を表示（${xs.length > 300 ? "上位300冊まで。" : ""}この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
-}
-function kpi(all, m) {
-  const top = [...all].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
-  const nw = all.filter(b => b.new).length;
-  $("kpi").innerHTML = `<div class="k1"><small>注目度1位</small><b class="kt" onclick="openSeries('${top ? esc(top.s) : ""}')">${top ? esc(D.series[top.s].n) : "—"}</b></div>
-  <div><small>刊行</small><b>${all.length}<em>冊</em></b></div>
-  <div><small>新シリーズ</small><b>${nw}<em>作</em></b></div>`;
 }
 let heatTable = {};
 function mkHeat(all) {
