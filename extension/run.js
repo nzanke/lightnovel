@@ -76,7 +76,7 @@ async function save(token, db) {
   if (fixing) {
     const d = await (await fetch(`https://raw.githubusercontent.com/${REPO}/main/docs/data.json?t=${Date.now()}`)).json();
     for (const b of d.books) info[b.isbn] = b;
-    todo = Object.keys(prev).filter(i => prev[i].missing && !prev[i].searched && info[i]);
+    todo = Object.keys(prev).filter(i => prev[i].missing && info[i] && (!prev[i].searched || info[i].bam));
     if (mode === "fixtest") todo = todo.slice(0, 5);
   }
   const db = {}; let ok = 0, miss = 0;
@@ -86,7 +86,8 @@ async function save(token, db) {
     let r;
     try {
       if (fixing) {
-        const f = await searchAmazon(info[i]);
+        // 読書メーターのページに載っていた商品番号があれば、それを使う
+        const f = info[i].bam ? {asin: info[i].bam} : await searchAmazon(info[i]);
         if (f.captcha) r = {captcha: true};
         else if (!f.asin) r = {missing: true, searched: true};
         else { await sleep(2000); r = {...(await readAmazon(i, f.asin)), asin: f.asin, via: "search"}; }
