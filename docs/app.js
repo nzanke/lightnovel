@@ -27,7 +27,7 @@ fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
 });
 document.querySelectorAll("#nav a").forEach(a => a.onclick = (e) => { view = a.dataset.v; });
 window.onhashchange = () => { view = (location.hash || "#rank").slice(1); render(); };
-const TEXTKEYS = ["t", "a", "f"];
+const TEXTKEYS = ["t", "a", "f", "g"];
 document.querySelectorAll("th.so").forEach(th => {
   th.insertAdjacentHTML("beforeend", '<i class="sic">⇅</i>');
   th.onclick = () => {
@@ -46,7 +46,9 @@ function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if 
 $("close").onclick = () => $("series").close();
 $("series").onclick = (e) => { if (e.target === $("series")) $("series").close(); };
 
+const gen = (b) => (b.c || "").startsWith("一般") ? "一般" : "ラノベ";
 function val(b, k) {
+  if (k === "g") return gen(b);
   if (k === "v") return b.new ? 1 : (b.v ?? 0);
   if (k === "t") return b.t; if (k === "a") return b.a; if (k === "f") return b.f;
   return b[k] ?? -1;
@@ -85,7 +87,7 @@ function render() {
   document.body.classList.toggle("noimg", !showImg);
   document.querySelector(".gwrap").hidden = showImg; $("gal").hidden = !showImg;
   if (showImg) { $("gal").innerHTML = xs.slice(0, 300).map((b, n) => card(b, n + 1)).join("") || '<p class="empty">該当する本がありません</p>'; }
-  else $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="10" class="empty">該当する本がありません</td></tr>`;
+  else $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="11" class="empty">該当する本がありません</td></tr>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
   $("count").textContent = `${xs.length}冊を表示（${xs.length > 300 ? "上位300冊まで。" : ""}この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
 }
@@ -110,7 +112,7 @@ function row(b, n, maxPt) {
   const bmt = b.br != null ? `<td class="g-c">${fmt(b.bv ?? 0)}</td><td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${fmt(b.br)}</td>` : `<td class="g-c na">—</td><td class="g-c na">—</td>`;
   return `<tr><td class="g-n">${rk}</td>
   <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b></div></td>${vol}<td class="g-a" title="${esc(b.a)}">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
-  ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td><td class="g-f"><span class="lg">${b.f === "文" ? "文庫" : "単行本"}</span><span class="sh">${b.f}</span></td></tr>`;
+  ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td><td class="g-f"><span class="lg">${b.f === "文" ? "文庫" : "単行本"}</span><span class="sh">${b.f}</span></td><td class="g-g"><span class="lg">${gen(b)}</span><span class="sh">${gen(b)[0]}</span></td></tr>`;
 }
 function icons(b, s) {
   return `<span class="ics">`
@@ -121,7 +123,7 @@ function card(b, n) {
   return `<div class="gc" onclick="openSeries('${esc(b.s)}')">
   <div class="gimg">${cover(b)}<span class="grk">${n}</span><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></div>
   <div class="gtx">${icons(b, s)}<b>${esc(b.t)}${b.new ? '<em class="vol nw">新</em>' : b.v != null ? `<em class="vol">${b.v}巻</em>` : ""}</b><small>${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</small>
-  <small class="gn">${b.f === "文" ? "文庫" : "単行本"}　Amazon ${b.ac != null ? fmt(b.ac) + "・★" + (b.ar ?? "—") : "—"}　読メ ${b.br != null ? fmt(b.br) : "—"}</small></div></div>`;
+  <small class="gn">${b.f === "文" ? "文庫" : "単行本"}・${gen(b)}　Amazon ${b.ac != null ? fmt(b.ac) + "・★" + (b.ar ?? "—") : "—"}　読メ ${b.br != null ? fmt(b.br) : "—"}</small></div></div>`;
 }
 function openSeries(k) {
   if (!k) return;

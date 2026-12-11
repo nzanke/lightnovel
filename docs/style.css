@@ -341,3 +341,11 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 .c-a{width:88px}
 .g td.g-a{font-size:12px;padding-left:8px;padding-right:8px;text-overflow:ellipsis}
 @media (max-width:520px){.c-a{width:64px}.g td.g-a{font-size:10px;padding-left:2px;padding-right:2px}}
+/* 区分（一般／ラノベ） */
+.c-g{width:64px}
+.g .g-g{text-align:center}
+.g td.g-g{font-size:12px;color:var(--sub)}
+.g td.g-g .sh{display:none}
+@media (max-width:520px){.c-g{width:20px}.g td.g-g{font-size:11px;padding:4px 1px}.g td.g-g .lg{display:none}.g td.g-g .sh{display:inline}}
+.top-in,.wrap,.foot{max-width:1080px}
+@media (max-width:520px){.c-p{width:34px}.c-g{width:18px}.c-f{width:18px}}
