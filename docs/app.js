@@ -82,7 +82,7 @@ function mkHeat(all) {
 function heat(k, x) { const t = heatTable[k]; if (!x || !t) return 0; return x >= t[0] ? 1 : x >= t[1] ? 2 : x >= t[2] ? 3 : 0; }
 function row(b, n, maxPt) {
   const s = D.series[b.s];
-  const rk = n <= 3 ? `<span class="md md${n}">${n}</span>` : n;
+  const rk = n;
   const ic = `<span class="ics">`
     + (b.new ? '<i class="ic nw" title="新シリーズ">新</i>' : `<i class="ic vo" title="${b.v ?? ""}巻">${b.v ?? "外"}</i>`)
     + (s.aw.length ? `<i class="ic aw" title="${esc(s.aw.join(" "))}">賞</i>` : '<i class="ic sp"></i>') + "</span>";
@@ -101,7 +101,7 @@ function icons(b, s) {
 function card(b, n) {
   const s = D.series[b.s], hp = heat("score", b.score);
   return `<div class="gc" onclick="openSeries('${esc(b.s)}')">
-  <div class="gimg">${cover(b)}<span class="grk${n <= 3 ? " md" + n : ""}">${n}</span><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></div>
+  <div class="gimg">${cover(b)}<span class="grk">${n}</span><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></div>
   <div class="gtx">${icons(b, s)}<b>${esc(b.t)}</b><small>${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</small>
   <small class="gn">${b.f === "文" ? "文庫" : "単行本"}　Amazon ${b.ac != null ? fmt(b.ac) + "・★" + (b.ar ?? "—") : "—"}　読メ ${b.br != null ? fmt(b.br) : "—"}</small></div></div>`;
 }

@@ -217,3 +217,8 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 }
 .g td.g-p{text-overflow:clip}
 @media (max-width:520px){.g td.g-p{padding:4px 2px}dialog .w-tbl thead th{font-size:10px;text-overflow:clip;padding:4px 2px}}
+/* 順位：丸をやめ、細い灰色の列に */
+.g .g-n{width:36px}
+.g td.g-n{background:var(--head);color:var(--sub);font:700 12px var(--num);padding-left:2px;padding-right:2px}
+.g tbody tr:hover td.g-n{background:var(--head)}
+@media (max-width:520px){.g .g-n{width:24px}.g td.g-n{font-size:11px;padding:4px 1px}}
