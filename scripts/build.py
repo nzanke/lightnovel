@@ -135,6 +135,31 @@ def main():
     # 特装版など同時に出た別版は数えない（通常版と同じ巻）
     for b in books: b["edition"] = bool(EDITION.search(b["title"]))
     assign_series(hist + [b for b in books if not b["edition"]])
+    # ラノベニュースオンラインアワードの結果を、その月（前後1か月まで）の本の書名と照らし合わせる
+    lnaw, unmatched = {}, []
+    for art in (load("data/ln_award.json") or {}).values():
+        ym = art["month"]
+        for aw in art["awards"]:
+            k = tkey(aw["title"]); hit = None
+            nodig = lambda x: re.sub(r"lv\.?|#|\d+", "", x)
+            # ①そのまま ②数字・Lv.・# を除いて ③頭の10文字以上かつ短い方の6割以上が一致（誤字の吸収）、の順に照らす
+            for step in (1, 2, 3):
+                for d in (0, 1, -1):
+                    mon = month_add(ym, d)
+                    for b in books:
+                        if b["edition"] or not b["date"].startswith(mon): continue
+                        bk = tkey(b["title"])
+                        if step == 1: ok = bk == k or bk.startswith(k) or k.startswith(bk)
+                        elif step == 2: x, y = nodig(bk), nodig(k); ok = bool(y) and (x == y or x.startswith(y) or y.startswith(x))
+                        else: l = cp(bk, k); ok = l >= 10 and l >= 0.6 * min(len(bk), len(k))
+                        if ok: hit = b; break
+                    if hit: break
+                if hit: break
+            y, m = ym.split("-")
+            label = f"ラノベニュースオンラインアワード{y}年{int(m)}月刊 {aw['division']}"
+            if hit: lnaw.setdefault(hit["isbn"], []).append(label)
+            else: unmatched.append(f"{ym} {aw['title']}")
+    if unmatched: print("アワードの照合で見つからない本", len(unmatched), unmatched[:10])
     out_books, used = [], {}
     for b in books:
         if b["edition"] or not any(b["date"].startswith(m) for m in MONTHS): continue  # 特装版などは数えも表示もしない
@@ -145,13 +170,14 @@ def main():
         out_books.append({
             "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
             "asin": r.get("asin") or a.get("asin") or isbn10(b["isbn"]),  # 読書メーターの番号（紙の本）を優先
-            "v": v, "sh": False, "s": s["id"], "aw": b["note"] if b["note"].startswith("[") else "",
+            "v": v, "sh": False, "s": s["id"], "aw": " ".join(([b["note"]] if b["note"].startswith("[") else []) + lnaw.get(b["isbn"], [])),
             "new": v == 1 and not b["reissue"],
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"), "bam": r.get("asin"),
         })
     awards = {}
     for b in books:
         if b["note"].startswith("["): awards.setdefault(b["series"]["id"], set()).add(b["note"])
+        for a in lnaw.get(b["isbn"], []): awards.setdefault(b["series"]["id"], set()).add(a)
     out_series = {k: {"n": series_name(s["name"]), "a": s["author"], "l": s["label"], "max": s["n"], "aw": sorted(awards.get(k, [])), "f": s["first"]} for k, s in used.items()}
     for b in out_books: b["score"] = (b["ac"] or 0) + (b["br"] or 0)  # 注目度＝Amazonの評価の数＋読書メーターの登録数
     # サイトのデータは月ごとのファイルに分ける（サイトは選んだ月の分だけ読む）
