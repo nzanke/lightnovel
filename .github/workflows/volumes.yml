@@ -1,0 +1,22 @@
+name: 巻次を国会図書館で調べる
+on:
+  push:
+    paths: ["trigger/volumes.txt"]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: data, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: echo "LIMIT=$(grep -o 'LIMIT=[0-9]*' trigger/volumes.txt | cut -d= -f2)" >> $GITHUB_ENV
+      - run: python scripts/fetch_volumes.py
+      - run: python scripts/build.py
+      - run: |
+          git config user.name nzanke && git config user.email nzanke@users.noreply.github.com
+          git add data docs && (git commit -m "国会図書館の巻次を更新" || exit 0)
+          git pull --rebase -X theirs -q && git push

@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MONTHS = [m for m in os.environ.get("MONTHS", "2026-10").split(",") if m]  # 表示する発売月
+MONTHS_ALL = MONTHS
 
 EXCLUDE_LABEL = ("コミック化",)
 EDITION = re.compile(r"特装版|限定版|特典付|小冊子付|ドラマＣＤ付|ドラマCD付|同梱版|【[^】]*付[^】]*】|ボックス|BOX")
@@ -17,10 +18,21 @@ def roman(s):
 VOL = re.compile(r"^(?P<base>.+?)[\s　]*(?:[（(](?P<p>\d+)[）)]|(?P<n>\d+)|(?P<r>[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ])|(?P<R>[IVXL]{1,6})|(?P<u>[上中下])|(?P<plus>＋|\+))(?=$|[\s　―～〜\-‐])(?P<sub>.*)$")
 
 def nfkc(s): return unicodedata.normalize("NFKC", s)
+KD = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9}
+def kanji_num(k):
+    if k == "十": return 10
+    if "十" in k:
+        a, b = k.split("十", 1)
+        return (KD.get(a, 1) if a else 1) * 10 + (KD.get(b, 0) if b else 0)
+    return KD.get(k)
+KVOL = re.compile(r"^(?P<base>.+?)[\s　]+(?P<k>[一二三四五六七八九十]{1,3})(?=$|[\s　])(?P<sub>.*)$")
+SHORT = re.compile(r"短編|断章[\s　]*[0-9０-９]")
 def key(s): return re.sub(r"[\s　・、。,.!?！？～〜―\-‐「」『』【】（）()\[\]]", "", nfkc(s)).lower()
 
 def parse_title(t):
     t0 = re.sub(r"^【[^】]*】", "", t).strip()
+    km = KVOL.match(nfkc(t0))
+    if km and kanji_num(km["k"]): return km["base"], kanji_num(km["k"]), True
     m = VOL.match(nfkc(t0))
     if not m: return nfkc(t0), 1, False
     base = m["base"]
@@ -49,10 +61,18 @@ def load(p):
 def main():
     books = [b for b in json.load(open(ROOT / "data/books.json")) if b["label"] not in EXCLUDE_LABEL]
     bm, amz = load("data/bookmeter.json"), load("data/amazon.json")
+    vols = load("data/volumes.json")
+    over = json.load(open(ROOT / "scripts/volume_overrides.json")) if (ROOT / "scripts/volume_overrides.json").exists() else {}
     series = {}
     for b in books:
         b["edition"] = bool(EDITION.search(b["title"]))
         base, v, numbered = parse_title(b["title"])
+        b["short"] = bool(SHORT.search(b["title"]))
+        if not numbered and vols.get(b["isbn"], {}).get("vol"):  # タイトルに巻数がない本は国会図書館の巻次で
+            mv = re.search(r"\d+", nfkc(vols[b["isbn"]]["vol"]))
+            if mv: v = int(mv.group()); numbered = True
+        if b["isbn"] in over: v = int(over[b["isbn"]]); numbered = True  # 手で直す表を最優先
+        if b["short"]: v = None
         b["vol"] = v
         k = key(base) + "|" + key(b["author"].split("　")[0])
         b["skey"] = k
@@ -69,14 +89,14 @@ def main():
         a, r = amz.get(b["isbn"], {}), bm.get(b["isbn"], {})
         out_books.append({
             "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"], "asin": a.get("asin") or r.get("asin") or isbn10(b["isbn"]),
-            "v": b["vol"], "s": b["skey"], "aw": b["note"] if b["note"].startswith("[") else "",
+            "v": b["vol"], "sh": b["short"], "s": b["skey"], "aw": b["note"] if b["note"].startswith("[") else "",
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"), "bam": r.get("asin"),
         })
     used = {b["s"] for b in out_books}
     out_series = {k: {"n": s["name"], "a": s["author"], "l": s["label"], "max": max(s["vols"]) if s["vols"] else 1,
                       "aw": sorted(s["awards"]), "f": s["first"]} for k, s in series.items() if k in used}
     for b in out_books:
-        b["new"] = (b["v"] == 1 and out_series[b["s"]]["f"] == b["d"]) or (b["v"] == 1 and out_series[b["s"]]["max"] == 1)
+        b["new"] = not b["sh"] and ((b["v"] == 1 and out_series[b["s"]]["f"] == b["d"]) or (b["v"] == 1 and out_series[b["s"]]["max"] == 1))
         b["score"] = (b["ac"] or 0) + (b["br"] or 0)
     (ROOT / "docs").mkdir(exist_ok=True)
     json.dump({"cats": ["ラノベ・文庫", "ラノベ・単行本", "女性向け・文庫", "女性向け・単行本", "ティーンズラブ", "一般・文庫", "一般・単行本", "その他"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),

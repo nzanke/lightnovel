@@ -50,7 +50,7 @@ $("series").onclick = (e) => { if (e.target === $("series")) $("series").close()
 const gen = (b) => (b.c || "").startsWith("一般") ? "一般" : "ラノベ";
 function val(b, k) {
   if (k === "g") return gen(b);
-  if (k === "v") return b.new ? 1 : (b.v ?? 0);
+  if (k === "v") return b.new ? 1 : b.sh ? 0.5 : (b.v ?? 0);
   if (k === "t") return b.t; if (k === "a") return b.a; if (k === "f") return b.f;
   return b[k] ?? -1;
 }
@@ -108,7 +108,7 @@ function row(b, n, maxPt) {
   const s = D.series[b.s];
   const rk = n;
   const ic = s.aw.length ? `<span class="ics"><i class="ic aw" title="${esc(s.aw.join(" "))}">賞</i></span>` : "";
-  const vol = b.new ? '<td class="g-v nw" title="新シリーズ">新</td>' : `<td class="g-v">${b.v ?? "—"}</td>`;
+  const vol = b.new ? '<td class="g-v nw" title="新シリーズ">新</td>' : b.sh ? '<td class="g-v" title="短編集">短</td>' : `<td class="g-v">${b.v ?? "—"}</td>`;
   const ha = heat("ac", b.ac), hb = heat("br", b.br), hp = heat("score", b.score);
   const amz = b.ac != null ? `<td class="g-c${ha && ha < 3 ? " h" + ha : ""}">${fmt(b.ac)}</td><td class="g-s">${b.ar != null ? b.ar.toFixed(1) : "—"}</td>` : `<td class="g-c na">—</td><td class="g-s na">—</td>`;
   const bmt = b.br != null ? `<td class="g-c">${fmt(b.bv ?? 0)}</td><td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${fmt(b.br)}</td>` : `<td class="g-c na">—</td><td class="g-c na">—</td>`;
@@ -124,7 +124,7 @@ function card(b, n) {
   const s = D.series[b.s], hp = heat("score", b.score);
   return `<div class="gc" onclick="openSeries('${esc(b.s)}')">
   <div class="gimg">${cover(b)}<span class="grk">${n}</span><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></div>
-  <div class="gtx">${icons(b, s)}<b>${esc(b.t)}${b.new ? '<em class="vol nw">新</em>' : b.v != null ? `<em class="vol">${b.v}巻</em>` : ""}</b><small>${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</small>
+  <div class="gtx">${icons(b, s)}<b>${esc(b.t)}${b.new ? '<em class="vol nw">新</em>' : b.sh ? '<em class="vol">短編集</em>' : b.v != null ? `<em class="vol">${b.v}巻</em>` : ""}</b><small>${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</small>
   <small class="gn">${b.f === "文" ? "文庫" : "単行本"}・${gen(b)}　Amazon ${b.ac != null ? fmt(b.ac) + "・★" + (b.ar ?? "—") : "—"}　読メ ${b.br != null ? fmt(b.br) : "—"}</small></div></div>`;
 }
 function openSeries(k) {
