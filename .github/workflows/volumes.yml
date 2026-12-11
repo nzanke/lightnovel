@@ -4,7 +4,7 @@ on:
     paths: ["trigger/volumes.txt"]
   workflow_dispatch:
 permissions: {contents: write}
-concurrency: {group: data, cancel-in-progress: false}
+concurrency: {group: volumes, cancel-in-progress: false}
 jobs:
   run:
     runs-on: ubuntu-latest
