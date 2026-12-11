@@ -5,6 +5,8 @@ from pathlib import Path
 
 START_YEAR = 2025
 ROOT = Path(__file__).resolve().parent.parent
+GENERAL = set(json.load(open(Path(__file__).resolve().parent / "general_labels.json")))
+def is_general(label): return label.startswith("一般") or label in GENERAL
 UA = "Mozilla/5.0 (lightnovel-chumoku; +https://nzanke.github.io/lightnovel/)"
 
 def get(url):
@@ -70,6 +72,7 @@ def main():
     if today.month >= 10:  # 翌年の予定分
         for m in range(1, today.month - 9 + 1):
             rows = from_month(today.year + 1, m); print(today.year + 1, m, "月別", len(rows)); books += rows
+    books = [b for b in books if not is_general(b["label"])]  # 一般文芸は取らない
     seen, uniq = set(), []
     for b in books:
         k = b["isbn"] or (b["title"], b["author"])

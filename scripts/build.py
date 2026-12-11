@@ -6,6 +6,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MONTHS = [m for m in os.environ.get("MONTHS", "2026-10").split(",") if m]  # 表示する発売月
 
 EXCLUDE_LABEL = ("コミック化",)
+GENERAL = set(json.load(open(Path(__file__).resolve().parent / "general_labels.json")))
+def excluded(l): return l in EXCLUDE_LABEL or l.startswith("一般") or l in GENERAL
 EDITION = re.compile(r"特装版|限定版|特典付|小冊子付|ドラマＣＤ付|ドラマCD付|同梱版|【[^】]*付[^】]*】|ボックス|BOX")
 ROMAN = {"Ⅰ":1,"Ⅱ":2,"Ⅲ":3,"Ⅳ":4,"Ⅴ":5,"Ⅵ":6,"Ⅶ":7,"Ⅷ":8,"Ⅸ":9,"Ⅹ":10}
 def roman(s):
@@ -42,7 +44,7 @@ def load(p):
     return json.load(open(p)) if p.exists() else {}
 
 def main():
-    books = [b for b in json.load(open(ROOT / "data/books.json")) if b["label"] not in EXCLUDE_LABEL]
+    books = [b for b in json.load(open(ROOT / "data/books.json")) if not excluded(b["label"])]
     bm, amz = load("data/bookmeter.json"), load("data/amazon.json")
     series = {}
     for b in books:
