@@ -3,7 +3,20 @@ import json, re, os, unicodedata, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MONTHS = [m for m in os.environ.get("MONTHS", "2026-09,2026-10").split(",") if m]  # 表示する発売月
+# 日本時間の今日を基準に、表示する月と、評価を取り直す月を決める
+TODAY = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
+def month_add(ym, k):
+    y, m = map(int, ym.split("-")); m += k
+    while m < 1: y -= 1; m += 12
+    while m > 12: y += 1; m -= 12
+    return f"{y}-{m:02d}"
+THIS_MONTH = f"{TODAY.year}-{TODAY.month:02d}"
+FIRST_MONTH = "2025-01"
+# 表示する発売月：2025年1月から前月まで（環境変数 MONTHS で上書きできる）
+MONTHS = [m for m in os.environ.get("MONTHS", "").split(",") if m] or \
+    [month_add(FIRST_MONTH, k) for k in range(0, 1000) if month_add(FIRST_MONTH, k) < THIS_MONTH]
+# 毎月取り直す発売月：前月から3か月分（12月の更新なら9〜11月）。それより前の本は、まだ取っていない本だけ1回取る
+RECENT = [month_add(THIS_MONTH, -k) for k in (1, 2, 3)]
 MONTHS_ALL = MONTHS
 
 EXCLUDE_LABEL = ("コミック化",)
@@ -146,7 +159,9 @@ def main():
                "months": MONTHS, "books": out_books, "series": out_series},
               open(ROOT / "docs/data.json", "w"), ensure_ascii=False, separators=(",", ":"))
     # 評価を取りに行く対象（拡張機能・読書メーター取得が読む）
-    json.dump([b["isbn"] for b in out_books if b["isbn"]], open(ROOT / "docs/targets.json", "w"))
+    targets = [b["isbn"] for b in out_books if b["isbn"] and (b["d"][:7] in RECENT or b["isbn"] not in amz or b["isbn"] not in bm)]
+    json.dump(targets, open(ROOT / "docs/targets.json", "w"))
+    print("取り直す月", RECENT, "評価を取りに行く本", len(targets), "（うち直近3か月", sum(1 for b in out_books if b["d"][:7] in RECENT), "）")
     print("本", len(out_books), "シリーズ", len(out_series), "新シリーズ", sum(b["new"] for b in out_books))
 
 if __name__ == "__main__":
