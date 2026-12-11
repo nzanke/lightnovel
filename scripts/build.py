@@ -74,6 +74,8 @@ def cp(x, y):
         n += 1
     return n
 
+STOPWORDS = json.load(open(Path(__file__).resolve().parent / "series_stopwords.json"))
+STOP = re.compile("|".join(re.escape(tkey(w)) for w in sorted(STOPWORDS, key=len, reverse=True)))
 def assign_series(rows):
     """同じ著者で、書名の頭6文字以上（短い書名は丸ごと）が一致する本を同じシリーズとし、発売順に巻数を数える。
     出し直し（新装版・文庫化など、同じ書名がすでにある本）は数えず、元の本と同じ巻数にする"""
@@ -82,16 +84,23 @@ def assign_series(rows):
     for r in rows:
         t = tkey(r["title"])
         if not t: continue
-        lst = by_author.setdefault(akey(r["author"]), [])
+        re_ed = "新装|" if re.search(r"新装版|完全版|愛蔵版|合本版|改訂版", nfkc(r["title"])) else ""
+        lst = by_author.setdefault(re_ed + akey(r["author"]), [])
         best, bl = None, 0
+        # 途中の一致を比べるときは、「～」で囲んだ説明的な副題と決まり文句を外す（外した所で文字列を区切る）
+        tm = STOP.sub("|", tkey(re.sub(r"[～〜~][^～〜~]*[～〜~]?", "|", nfkc(r["title"]))))
+        grams = {k for part in tm.split("|") for k in (part[j:j + 6] for j in range(len(part) - 5))}
         for sr in lst:
             l = cp(sr["rep"], t)
-            # 同じ著者で、書名の頭6文字以上（短い書名は丸ごと）が一致すれば同じシリーズ
-            ok = l >= min(6, len(sr["rep"]), len(t))
-            if ok and l > bl: best, bl = sr, l
+            pre = l >= min(5, len(sr["rep"]), len(t))
+            # 頭5文字（短い書名は丸ごと）が一致するか、決まり文句以外の所で6文字続けて同じ部分がある（それまでのどの巻とでもよい）
+            ok = pre or bool(grams & sr["grams"])
+            score = l if pre else 0.5
+            if ok and score > bl: best, bl = sr, score
         if best is None:
-            best = {"rep": t, "titles": {}, "n": 0, "id": f"{akey(r['author'])}|{t[:12]}", "name": r["title"], "label": r["label"], "author": r["author"], "first": r["date"]}
+            best = {"rep": t, "titles": {}, "n": 0, "grams": set(), "id": f"{akey(r['author'])}|{t[:12]}", "name": r["title"], "label": r["label"], "author": r["author"], "first": r["date"]}
             lst.append(best)
+        best["grams"] |= grams
         if t in best["titles"]:
             r["vol"] = best["titles"][t]; r["reissue"] = True
         else:
