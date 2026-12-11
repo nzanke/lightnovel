@@ -1,134 +1,31 @@
 {
- "amazon_req": [
-  {
-   "isbn": "9784049150698",
-   "code": 200,
-   "len": 3737,
-   "captcha": true,
-   "rating": [],
-   "count": []
-  },
-  {
-   "isbn": "9784049157895",
-   "code": 200,
-   "len": 3737,
-   "captcha": true,
-   "rating": [],
-   "count": []
-  },
-  {
-   "isbn": "9784040757292",
-   "code": 200,
-   "len": 3737,
-   "captcha": true,
-   "rating": [],
-   "count": []
-  },
-  {
-   "isbn": "9784815621827",
-   "code": 200,
-   "len": 3737,
-   "captcha": true,
-   "rating": [],
-   "count": []
-  },
-  {
-   "isbn": "9784094532190",
-   "code": 200,
-   "len": 3737,
-   "captcha": true,
-   "rating": [],
-   "count": []
-  }
- ],
- "amazon_pw": [
-  {
-   "isbn": "9784049150698",
-   "title": "Amazon.co.jp",
-   "len": 3458,
-   "captcha": true,
-   "rating": [],
-   "count": []
-  },
-  {
-   "isbn": "9784049157895",
-   "title": "Amazon.co.jp",
-   "len": 3458,
-   "captcha": true,
-   "rating": [],
-   "count": []
-  },
-  {
-   "isbn": "9784040757292",
-   "title": "Amazon.co.jp",
-   "len": 3458,
-   "captcha": true,
-   "rating": [],
-   "count": []
-  }
- ],
- "bookmeter": [
-  {
-   "isbn": "9784049150698",
-   "title": "9784049150698のおすすめランキング - 読書メーター",
-   "links": [
-    "/books/new",
-    "/books/22337381",
-    "/books/22337381"
+ "9784049150698_partial": "HTTP Error 404: Not Found",
+ "9784049150698_search": {
+  "code": 200,
+  "len": 103423,
+  "head": "<!DOCTYPE html><html lang=\"ja-jp\" prefix=\"og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# website: http://ogp.me/ns/website#\"><head><meta charset=\"utf-8\" /><script>history.scrollRestoration = 'manual';</script><meta format-detection=\"telephone=no, address=no\" /><link rel=\"apple-touch-icon\" type=\"image/png\" href=\"/assets/apple-touch-icon-1882167a78a9b84d8ff9c01eb462fb01ebc27dabc41f672cd3ac07507435647a.png\" sizes=\"180x180\" /><link rel=\"android-icon\" type=\"image/png\" href=\"/assets/android-icon-d38810ce7b611898d54416e0913ccb79baaa14d33a7efa49009500c9bedb08c2.png\" sizes=\"192x192\" /><meta content=\"IE=Edge,chrome=1\" http-equiv=\"X-UA-Compatible\" />\n<script type=\"text/javascript\">window.NREUM||(NREUM={});NREUM.info={\"beacon\":\"bam.nr-data.net\",\"errorBeacon\":\"bam.nr-data.net\",\"licenseKey\":\"NRJS-5c48651f4ebe5af203a\",\"applicationID\":\"1157865279\",\"transactionName\":\"d11WQUALXghQQh9XDFtZSxpBAVMWVlgfXA1QV0A=\",\"queueTime\":0,\"applicationTime\":76,\"agent\":\"\"}</script>\n<script type=\"text/javascript\">(window.NREUM||(NREUM={})).init={\"privacy\":{\"cookies_enabled\":true},\"ajax\":{\"deny_list\":[\"bam.nr-data.net\"]},\"feature_flags\":[\"rum_v2\"],\"distributed_tracing\":{\"enabled\":true}};(window.NREUM||(NREUM={})).loader_config={\"agentID\":\"1385899698\",\"accountID\":\"3352247\",\"trustKey\":\"3352247\",\"xpid\":\"VwUCU1RXDxABVVRVDwcCVFMI\",\"licenseKey\":\"NRJS-5c48651f4ebe5af203a\",\"applicationID\":\"1157865279\",\"browserID\":\"1385899698\"};;/*! For license information please see nr-loader-spa-1.324.1.min.js.LICENSE.txt */\n(()=>{var e",
+  "books": []
+ },
+ "9784094532190_partial": "HTTP Error 404: Not Found",
+ "9784094532190_search": {
+  "code": 200,
+  "len": 103424,
+  "head": "<!DOCTYPE html><html lang=\"ja-jp\" prefix=\"og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# website: http://ogp.me/ns/website#\"><head><meta charset=\"utf-8\" /><script>history.scrollRestoration = 'manual';</script><meta format-detection=\"telephone=no, address=no\" /><link rel=\"apple-touch-icon\" type=\"image/png\" href=\"/assets/apple-touch-icon-1882167a78a9b84d8ff9c01eb462fb01ebc27dabc41f672cd3ac07507435647a.png\" sizes=\"180x180\" /><link rel=\"android-icon\" type=\"image/png\" href=\"/assets/android-icon-d38810ce7b611898d54416e0913ccb79baaa14d33a7efa49009500c9bedb08c2.png\" sizes=\"192x192\" /><meta content=\"IE=Edge,chrome=1\" http-equiv=\"X-UA-Compatible\" />\n<script type=\"text/javascript\">window.NREUM||(NREUM={});NREUM.info={\"beacon\":\"bam.nr-data.net\",\"errorBeacon\":\"bam.nr-data.net\",\"licenseKey\":\"NRJS-5c48651f4ebe5af203a\",\"applicationID\":\"1157865279\",\"transactionName\":\"d11WQUALXghQQh9XDFtZSxpBAVMWVlgfXA1QV0A=\",\"queueTime\":0,\"applicationTime\":131,\"agent\":\"\"}</script>\n<script type=\"text/javascript\">(window.NREUM||(NREUM={})).init={\"privacy\":{\"cookies_enabled\":true},\"ajax\":{\"deny_list\":[\"bam.nr-data.net\"]},\"feature_flags\":[\"rum_v2\"],\"distributed_tracing\":{\"enabled\":true}};(window.NREUM||(NREUM={})).loader_config={\"agentID\":\"1385899698\",\"accountID\":\"3352247\",\"trustKey\":\"3352247\",\"xpid\":\"VwUCU1RXDxABVVRVDwcCVFMI\",\"licenseKey\":\"NRJS-5c48651f4ebe5af203a\",\"applicationID\":\"1157865279\",\"browserID\":\"1385899698\"};;/*! For license information please see nr-loader-spa-1.324.1.min.js.LICENSE.txt */\n(()=>{var ",
+  "books": []
+ },
+ "book": {
+  "code": 200,
+  "len": 121248,
+  "text": " 『錆喰いビスコ10 約束』｜感想・レビュー・試し読み - 読書メーター 新規登録(無料) ログイン トップ 読書メーターとは 本ランキング 作家ランキング トップ 瘤久保 慎司 錆喰いビスコ10 約束 (電撃文庫) 【書店員の皆様へ】「読書メーター大賞2027」店頭展開にご協力いただける書店様を大募集！ 錆喰いビスコ10 約束 (電撃文庫) 瘤久保 慎司 形式：ライトノベル 出版社：KADOKAWA 試し読みする ※電子書籍ストアBOOK☆WALKERへ移動します その他の形式（β版） 登録 3 形式：Kindle版ライトノベル 出版社：KADOKAWA 本の詳細 登録数 73 登録 ページ数 360 ページ 書店で詳細を見る 感想・レビュー 21 全て表示 ネタバレ データの取得中にエラーが発生しました 感想・レビューがありません 新着 参加予定 検討中 さんが ネタバレ 本を登録 あらすじ・内容 詳細を見る コメント( ) 削除する 読 み 込 み 中 … コメントする ／ 読 み 込 み 中 … 削除する 最初 前 次 最後 読 み 込 み 中 … 錆喰いビスコ10 約束 (電撃文庫) の 評価 75 ％ 感想・レビュー 21 件 読書メーターについて 読書メーターとは スタートガイド 利用規約 会社情報 運営会社 個人情報保護基本方針 Cookie等の利用に関するガイドライン サイトアクセス情報の取得について サポート ヘルプ ご意見 法人・プレスお問い合わせ リクエストコミュニティ アプリ版読書メーター Androidアプリ iOSアプリ ※本サイトはアフィリエイトプログラムによる収益を得ています 会員登録(無料)が必要です この機能をご利用になるには会員登録（無料）のうえ、ログインする必要があります。 会員登録すると読んだ本の管理や、感想・レビューの投稿などが行なえます 登録がまだの方はこちら 今すぐ登録(無料) Facebookで登録 Xで登録 Googleで登録 既に登録済みの方はこちら ログイン もう少し読書メーターの機能を知りたい場合は、 読書メーターとは をご覧ください ナイスした人 - 最初 前 次 最後 読 み 込 み 中 … 読み込み中です ",
+  "dl": [
+   [
+    "登録数",
+    "<span class=\"span bm-details-side__pickup\">73</span><span class=\"bm-details-side__unit\">登録</span>"
    ],
-   "book_text": "新規登録(無料) ログイン Amazon和書 Amazon和書 Amazon洋書 Kindle オリジナル 旧・Amazon和書 検索 トップ 読書メーターとは 本ランキング 作家ランキング トップ オリジナル本登録 オリジナル本登録 本の登録について 絶版本、電子書籍、同人誌、メルマガ、自費出版、フリーペーパーなどなどAmazonやiTunesでは取り扱っていないあらゆる本 or 読物を自由に登録できます。オリジナル登録機能の詳細はこちらのヘルプをご参照ください。 登録の前に本の重複チェック！ 登録の前には必ず既に読書メーターで登録がないか以下より重複チェックをしてください。 Amazon和書 Amazon和書 Amazon洋書 Kindle オリジナル 旧・Amazon和書 検索 オリジナル本登録フォーム タイトル 必須 登録する本の画像 アップロードしたい画像を選択してください ※イメージ画像・写真を設定できます。 著者 ※姓と名の間は半角スペースを入れて下さい。 ページ数 アダルト アダルト作品の場合チェックを入れて下さい ジャンル 必須 書籍／小説 コミック／漫画 ライトノベル その他 本（紙媒体） 電子書籍 その他 リンク オリジナル本を作成する 読書メーターについて 読書メーターとは スタートガイド 利用規約 会社情報 運営会社 個人情報保護基本方針 Cookie等の利用に関するガイドライン サイトアクセス情報の取得について サポート ヘルプ ご意見 法人・プレスお問い合わせ リクエストコミュニティ アプリ版読書メーター Androidアプリ iOSアプリ ※本サイトはアフィリエイトプログラムによる収益を得ています"
-  },
-  {
-   "isbn": "9784049157895",
-   "title": "9784049157895のおすすめランキング - 読書メーター",
-   "links": [
-    "/books/new",
-    "/books/22338007",
-    "/books/22338007"
-   ],
-   "book_text": "新規登録(無料) ログイン Amazon和書 Amazon和書 Amazon洋書 Kindle オリジナル 旧・Amazon和書 検索 トップ 読書メーターとは 本ランキング 作家ランキング トップ オリジナル本登録 オリジナル本登録 本の登録について 絶版本、電子書籍、同人誌、メルマガ、自費出版、フリーペーパーなどなどAmazonやiTunesでは取り扱っていないあらゆる本 or 読物を自由に登録できます。オリジナル登録機能の詳細はこちらのヘルプをご参照ください。 登録の前に本の重複チェック！ 登録の前には必ず既に読書メーターで登録がないか以下より重複チェックをしてください。 Amazon和書 Amazon和書 Amazon洋書 Kindle オリジナル 旧・Amazon和書 検索 オリジナル本登録フォーム タイトル 必須 登録する本の画像 アップロードしたい画像を選択してください ※イメージ画像・写真を設定できます。 著者 ※姓と名の間は半角スペースを入れて下さい。 ページ数 アダルト アダルト作品の場合チェックを入れて下さい ジャンル 必須 書籍／小説 コミック／漫画 ライトノベル その他 本（紙媒体） 電子書籍 その他 リンク オリジナル本を作成する 読書メーターについて 読書メーターとは スタートガイド 利用規約 会社情報 運営会社 個人情報保護基本方針 Cookie等の利用に関するガイドライン サイトアクセス情報の取得について サポート ヘルプ ご意見 法人・プレスお問い合わせ リクエストコミュニティ アプリ版読書メーター Androidアプリ iOSアプリ ※本サイトはアフィリエイトプログラムによる収益を得ています"
-  },
-  {
-   "isbn": "9784040757292",
-   "title": "9784040757292のおすすめランキング - 読書メーター",
-   "links": [
-    "/books/new",
-    "/books/22298092",
-    "/books/22298092"
-   ],
-   "book_text": "新規登録(無料) ログイン Amazon和書 Amazon和書 Amazon洋書 Kindle オリジナル 旧・Amazon和書 検索 トップ 読書メーターとは 本ランキング 作家ランキング トップ オリジナル本登録 オリジナル本登録 本の登録について 絶版本、電子書籍、同人誌、メルマガ、自費出版、フリーペーパーなどなどAmazonやiTunesでは取り扱っていないあらゆる本 or 読物を自由に登録できます。オリジナル登録機能の詳細はこちらのヘルプをご参照ください。 登録の前に本の重複チェック！ 登録の前には必ず既に読書メーターで登録がないか以下より重複チェックをしてください。 Amazon和書 Amazon和書 Amazon洋書 Kindle オリジナル 旧・Amazon和書 検索 オリジナル本登録フォーム タイトル 必須 登録する本の画像 アップロードしたい画像を選択してください ※イメージ画像・写真を設定できます。 著者 ※姓と名の間は半角スペースを入れて下さい。 ページ数 アダルト アダルト作品の場合チェックを入れて下さい ジャンル 必須 書籍／小説 コミック／漫画 ライトノベル その他 本（紙媒体） 電子書籍 その他 リンク オリジナル本を作成する 読書メーターについて 読書メーターとは スタートガイド 利用規約 会社情報 運営会社 個人情報保護基本方針 Cookie等の利用に関するガイドライン サイトアクセス情報の取得について サポート ヘルプ ご意見 法人・プレスお問い合わせ リクエストコミュニティ アプリ版読書メーター Androidアプリ iOSアプリ ※本サイトはアフィリエイトプログラムによる収益を得ています"
-  }
- ],
- "bm_requests": [
-  "https://bookmeter.com/search?keyword=9784049150698",
-  "https://bookmeter.com/packs/pc_header_search_form-2e3a92c4340ce8c95756.css",
-  "https://bookmeter.com/packs/pc_header_search_form-2e3a92c4340ce8c95756.js",
-  "https://bookmeter.com/packs/pc_main_content_search_form-2e3a92c4340ce8c95756.css",
-  "https://bookmeter.com/packs/pc_main_content_search_form-2e3a92c4340ce8c95756.js",
-  "https://bookmeter.com/packs/search_input_bg-dbb36024861307a99bc02f240f4907ef.png",
-  "https://bookmeter.com/packs/search_input_elk-406bbfa952925e8ab8b1d3176ffdafb7.png",
-  "https://bookmeter.com/search?author=&keyword=9784049150698&partial=true&sort=recommended&type=japanese_v2&page=1",
-  "https://www.google-analytics.com/j/collect?v=1&_v=j102&a=1112428988&t=pageview&_s=1&dl=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&dp=%2Fsearch%3Fkeyword%3D9784049150698&ul=ja-jp&dt=9784049150698%E3%81%AE%E3%81%8A%E3%81%99%E3%81%99%E3%82%81%E3%83%A9%E3%83%B3%E3%82%AD%E3%83%B3%E3%82%B0%20-%20%E8%AA%AD%E6%9B%B8%E3%83%A1%E3%83%BC%E3%82%BF%E3%83%BC&sr=1280x720&vp=1280x720&_u=aEBAAAABEAAAAC~&jid=608171793&gjid=1517431&cid=2005805420.1796970804&tid=UA-85819425-1&_gid=2023212164.1796970804&_r=1&_slc=1&cd1=not_login&z=1525662292",
-  "https://t.co/1/i/adsct?bci=4&dv=UTC%26ja-JP%26Google%20Inc.%26Linux%20x86_64%26255%261280%26720%264%2624%261280%26720%260%26na%261&eci=3&event=%7B%7D&event_id=0fc7b41c-68c1-411c-b20f-c024e316ed63&integration=advertiser&p_id=Twitter&p_user_id=0&pl_id=5fc1ecf2-9079-4258-946a-d06e0267022c&tw_ch_fvl=Chromium%2F160.0.8195.19%2CHeadlessChrome%2F160.0.8195.19%2CNot)A%3BBrand%2F99.0.0.0&tw_ch_pv=10.0&tw_document_href=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&tw_engaged_ms=2&tw_iframe_status=0&tw_pid_src=1&tw_session_count=1&tw_session_id=1796970803739-837924231&tw_session_start=1&twpid=tw.1796970803739.259122285518301814&txn_id=ri846&type=javascript&version=2.4.14",
-  "https://analytics.twitter.com/1/i/adsct?bci=4&dv=UTC%26ja-JP%26Google%20Inc.%26Linux%20x86_64%26255%261280%26720%264%2624%261280%26720%260%26na%261&eci=3&event=%7B%7D&event_id=0fc7b41c-68c1-411c-b20f-c024e316ed63&integration=advertiser&p_id=Twitter&p_user_id=0&pl_id=5fc1ecf2-9079-4258-946a-d06e0267022c&tw_ch_fvl=Chromium%2F160.0.8195.19%2CHeadlessChrome%2F160.0.8195.19%2CNot)A%3BBrand%2F99.0.0.0&tw_ch_pv=10.0&tw_document_href=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&tw_engaged_ms=2&tw_iframe_status=0&tw_pid_src=1&tw_session_count=1&tw_session_id=1796970803739-837924231&tw_session_start=1&twpid=tw.1796970803739.259122285518301814&txn_id=ri846&type=javascript&version=2.4.14",
-  "https://analytics.google.com/g/collect?v=2&tid=G-G35MR30J4Y&gtm=45je6c91v882269494za20gzb847025907zd847025907xf1&_p=1796970803415&_gaz=1&gcd=13l3l3l3l1l1&npa=0&dma=0&_eu=AEAEAGA&ae=a&cid=2005805420.1796970804&frm=0&pscdl=noapi&rcb=9&sr=1280x720&uaa=x86&uab=64&uafvl=Chromium%3B160.0.8195.19%7CHeadlessChrome%3B160.0.8195.19%7CNot)A%253BBrand%3B99.0.0.0&uam=&uamb=0&uap=Windows&uapv=10.0&uaw=0&ul=ja-jp&gaf=2&_s=1&tag_exp=115616985~115938466~115938469~120213116~120385423~124706729~124706737~124896445&sid=1796970803&sct=1&seg=0&dl=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&dt=9784049150698%E3%81%AE%E3%81%8A%E3%81%99%E3%81%99%E3%82%81%E3%83%A9%E3%83%B3%E3%82%AD%E3%83%B3%E3%82%B0%20-%20%E8%AA%AD%E6%9B%B8%E3%83%A1%E3%83%BC%E3%82%BF%E3%83%BC&en=view_search_results&_fv=1&_ss=1&ep.site_type=pc&ep.client_type=pc&ep.search_term=9784049150698&up.site_type=pc&up.client_type=pc&tfd=1263",
-  "https://gum.criteo.com/sid/json?origin=publishertag&domain=bookmeter.com&sn=ChromeSyncframe&so=0&topUrl=bookmeter.com",
-  "https://bam.nr-data.net/rum/2/NRJS-5c48651f4ebe5af203a?a=1157865279&v=1.324.1&to=d11WQUALXghQQh9XDFtZSxpBAVMWVlgfXA1QV0A%3D&rst=2339&s=ad6e17e2a6c83a69&ref=https://bookmeter.com/search&ptid=9ac89a2be7fd12ec&af=err,spa,xhr,stn,ins&ap=193&be=439&fe=1620&dc=634&fp=908&fcp=908&perf=%7B%22timing%22:%7B%22of%22:1796970802575,%22n%22:0,%22f%22:0,%22dn%22:1,%22dne%22:61,%22c%22:61,%22s%22:77,%22ce%22:94,%22rq%22:94,%22rp%22:439,%22rpe%22:444,%22di%22:887,%22ds%22:1054,%22de%22:1073,%22dc%22:2055,%22l%22:2055,%22le%22:2059%7D,%22navigation%22:%7B%7D%7D&timestamp=1796970802654",
-  "https://bam.nr-data.net/events/1/NRJS-5c48651f4ebe5af203a?a=1157865279&v=1.324.1&to=d11WQUALXghQQh9XDFtZSxpBAVMWVlgfXA1QV0A%3D&rst=2340&s=ad6e17e2a6c83a69&ref=https://bookmeter.com/search&ptid=9ac89a2be7fd12ec",
-  "https://bam.nr-data.net/jserrors/1/NRJS-5c48651f4ebe5af203a?a=1157865279&v=1.324.1&to=d11WQUALXghQQh9XDFtZSxpBAVMWVlgfXA1QV0A%3D&rst=2341&s=ad6e17e2a6c83a69&ref=https://bookmeter.com/search&ptid=9ac89a2be7fd12ec",
-  "https://bam.nr-data.net/events/1/NRJS-5c48651f4ebe5af203a?a=1157865279&v=1.324.1&to=d11WQUALXghQQh9XDFtZSxpBAVMWVlgfXA1QV0A%3D&rst=2342&s=ad6e17e2a6c83a69&ref=https://bookmeter.com/search&ptid=9ac89a2be7fd12ec",
-  "https://d.socdm.com/adsv/v1?posall=SSPLOC&id=97531&tp=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&pp=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&rnd=5750530.23661439640276472&targetID=adg_97531&sdkver=2.28.0&sdktype=3&t=json3&adg_tag_async=false&sdkname=adg-script-loader.js",
-  "https://d.socdm.com/adsv/v1?posall=SSPLOC&id=97530&tp=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&pp=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&rnd=4440030.38438025296704903&targetID=adg_97530&sdkver=2.28.0&sdktype=3&t=json3&adg_tag_async=false&sdkname=adg-script-loader.js",
-  "https://d.socdm.com/adsv/v1?posall=SSPLOC&id=97819&tp=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&pp=https%3A%2F%2Fbookmeter.com%2Fsearch%3Fkeyword%3D9784049150698&rnd=2307830.24263793396165734&targetID=adg_97819&sdkver=2.28.0&sdktype=3&t=json3&adg_tag_async=false&sdkname=adg-script-loader.js",
-  "https://imp-bidapi.i-mobile.co.jp/api/v1/spot.ashx?ver=1.2.61&type=banner&url=https://bookmeter.com/search&direct=0&fif=1&sf=0&cof=0&dfp=0&amp=0&sp=0&ios=0&pid=70734&mid=510723&asid=1679011&spec=0&nemu=0",
-  "https://imp-bidapi.i-mobile.co.jp/api/v1/spot.ashx?ver=1.2.61&type=banner&url=https://bookmeter.com/search&direct=0&fif=1&sf=0&cof=0&dfp=0&amp=0&sp=0&ios=0&pid=70734&mid=510723&asid=1679010&spec=0&nemu=0",
-  "https://imp-bidapi.i-mobile.co.jp/api/v1/spot.ashx?ver=1.2.61&type=banner&url=https://bookmeter.com/search&direct=0&fif=1&sf=0&cof=0&dfp=0&amp=0&sp=0&ios=0&pid=70734&mid=510723&asid=1679006&spec=0&nemu=0",
-  "https://spnativeapi-tls.i-mobile.co.jp/api/ad_spot.ashx?partnerId=70734&mediaId=510723&spotId=1679010&asn=1&num=7&callback=imobile_jsonp_callback_542c72b99f06&tagv=1.2.61&referer=https://bookmeter.com/search&chos=Windows&chosv=10.0",
-  "https://spnativeapi-tls.i-mobile.co.jp/api/ad_spot.ashx?partnerId=70734&mediaId=510723&spotId=1679006&asn=1&num=7&callback=imobile_jsonp_callback_cef0bc5bffb2&tagv=1.2.61&referer=https://bookmeter.com/search&chos=Windows&chosv=10.0",
-  "https://spnativeapi-tls.i-mobile.co.jp/api/ad_spot.ashx?partnerId=70734&mediaId=510723&spotId=1679011&asn=1&num=7&callback=imobile_jsonp_callback_9d1057ed31c5&tagv=1.2.61&referer=https://bookmeter.com/search&chos=Windows&chosv=10.0",
-  "https://spnativeapi-tls.i-mobile.co.jp/api/ad_spot.ashx?partnerId=70734&mediaId=510723&spotId=1679010&asn=2&num=7&callback=imobile_jsonp_callback_22cfae5a81ea&tagv=1.2.61&referer=https://bookmeter.com/search&chos=Windows&chosv=10.0",
-  "https://spnativeapi-tls.i-mobile.co.jp/api/ad_spot.ashx?partnerId=70734&mediaId=510723&spotId=1679011&asn=2&num=7&callback=imobile_jsonp_callback_0261de0c3014&tagv=1.2.61&referer=https://bookmeter.com/search&chos=Windows&chosv=10.0",
-  "https://spnativeapi-tls.i-mobile.co.jp/api/ad_spot.ashx?partnerId=70734&mediaId=510723&spotId=1679006&asn=2&num=7&callback=imobile_jsonp_callback_12f9101afe5f&tagv=1.2.61&referer=https://bookmeter.com/search&chos=Windows&chosv=10.0",
-  "https://adc.auone.jp/api/v2/sync/web?u=axuZNsCo8XwAAJd1cfAAAAAA&ut=1&st=2&ref=https%3A%2F%2Fbookmeter.com%2F&uach=%7B%22architecture%22%3A%22x86%22%2C%22brands%22%3A%5B%7B%22brand%22%3A%22Chromium%22%2C%22version%22%3A%22160%22%7D%2C%7B%22brand%22%3A%22HeadlessChrome%22%2C%22version%22%3A%22160%22%7D%2C%7B%22brand%22%3A%22Not)A%3BBrand%22%2C%22version%22%3A%2299%22%7D%5D%2C%22fullVersionList%22%3A%5B%7B%22brand%22%3A%22Chromium%22%2C%22version%22%3A%22160.0.8195.19%22%7D%2C%7B%22brand%22%3A%22HeadlessChrome%22%2C%22version%22%3A%22160.0.8195.19%22%7D%2C%7B%22brand%22%3A%22Not)A%3BBrand%22%2C%22version%22%3A%2299.0.0.0%22%7D%5D%2C%22mobile%22%3Afalse%2C%22model%22%3A%22%22%2C%22platform%22%3A%22Windows%22%2C%22platformVersion%22%3A%2210.0%22%7D"
- ]
+   [
+    "ページ数",
+    "<span>360</span><span class=\"bm-details-side__unit\">ページ</span>"
+   ]
+  ]
+ }
 }
