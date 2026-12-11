@@ -37,6 +37,7 @@ def isbn10(i13):
     b = i13[3:12]; s = sum((10-k)*int(c) for k, c in enumerate(b)); c = (11 - s % 11) % 11
     return b + ("X" if c == 10 else str(c))
 
+CAT = json.load(open(Path(__file__).resolve().parent / "categories.json"))
 def load(p):
     p = ROOT / p
     return json.load(open(p)) if p.exists() else {}
@@ -63,7 +64,7 @@ def main():
         s = series[b["skey"]]
         a, r = amz.get(b["isbn"], {}), bm.get(b["isbn"], {})
         out_books.append({
-            "d": b["date"], "l": b["label"], "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"], "asin": isbn10(b["isbn"]),
+            "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"], "asin": isbn10(b["isbn"]),
             "v": b["vol"], "s": b["skey"], "aw": b["note"] if b["note"].startswith("[") else "",
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"),
         })
@@ -74,7 +75,7 @@ def main():
         b["new"] = (b["v"] == 1 and out_series[b["s"]]["f"] == b["d"]) or (b["v"] == 1 and out_series[b["s"]]["max"] == 1)
         b["score"] = (b["ac"] or 0) + (b["br"] or 0)
     (ROOT / "docs").mkdir(exist_ok=True)
-    json.dump({"updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
+    json.dump({"cats": ["ラノベ・文庫", "ラノベ・単行本", "女性向け・文庫", "女性向け・単行本", "ティーンズラブ", "一般・文庫", "一般・単行本", "その他"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
                "months": MONTHS, "books": out_books, "series": out_series},
               open(ROOT / "docs/data.json", "w"), ensure_ascii=False, separators=(",", ":"))
     # 評価を取りに行く対象（拡張機能・読書メーター取得が読む）

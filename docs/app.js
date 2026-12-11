@@ -17,6 +17,8 @@ fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
   $("month").innerHTML = months.map(m => `<option value="${m}">${m.replace("-", "年")}月</option>`).join("");
   const labels = Object.entries(d.books.reduce((a, b) => (a[b.l] = (a[b.l] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
   $("label").innerHTML += labels.map(([l, n]) => `<option>${esc(l)}</option>`).join("");
+  $("cats").innerHTML = d.cats.map(c => `<button class="cat" data-c="${c}">${c}</button>`).join("");
+  document.querySelectorAll("#cats .cat").forEach(b => b.onclick = () => { b.classList.toggle("on"); render(); });
   view = (location.hash || "#rank").slice(1);
   if (!["rank", "new"].includes(view)) view = "rank";
   render();
@@ -27,7 +29,7 @@ document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { sortKe
 ["month", "label", "award", "newonly"].forEach(id => $(id).onchange = render);
 $("q").oninput = render;
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
-$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; $("award").checked = $("newonly").checked = false; render(); };
+$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.remove("on")); $("award").checked = $("newonly").checked = false; render(); };
 $("prev").onclick = () => stepMonth(1); $("next").onclick = () => stepMonth(-1);
 function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if (i >= 0 && i < s.options.length) { s.selectedIndex = i; render(); } }
 $("close").onclick = () => $("series").close();
@@ -46,10 +48,12 @@ function render() {
   if (view === "new") xs = xs.filter(b => b.new);
   const q = $("q").value.trim().toLowerCase();
   if (q) xs = xs.filter(b => (b.t + " " + b.a + " " + b.i).toLowerCase().includes(q));
+  const cs = [...document.querySelectorAll("#cats .cat.on")].map(b => b.dataset.c);
+  if (cs.length) xs = xs.filter(b => cs.includes(b.c));
   if ($("label").value) xs = xs.filter(b => b.l === $("label").value);
   if ($("award").checked) xs = xs.filter(b => D.series[b.s].aw.length);
   if ($("newonly").checked) xs = xs.filter(b => b.new);
-  const nf = [q, $("label").value, $("award").checked, $("newonly").checked].filter(Boolean).length;
+  const nf = [cs.length, q, $("label").value, $("award").checked, $("newonly").checked].filter(Boolean).length;
   $("fcount").textContent = nf ? nf : ""; $("fbtn").classList.toggle("act", nf > 0);
   xs = [...xs].sort((a, b) => (val(b, sortKey) - val(a, sortKey)) || ((b.score || 0) - (a.score || 0)));
   kpi(all, m);

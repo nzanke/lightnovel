@@ -390,3 +390,8 @@ a{color:var(--accent)}
   .ic{width:17px;height:17px;font-size:10px}
   .g td.g-p span.pt{height:20px;min-width:28px}
 }
+/* 大まかな分類の札 */
+.cats{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.cat{font-family:var(--disp);font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--sub);cursor:pointer}
+.cat.on{background:var(--fg);border-color:var(--fg);color:#fff;font-weight:700}
+@media (prefers-color-scheme:dark){.cat.on{background:#fff;color:#111}}
