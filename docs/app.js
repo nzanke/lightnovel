@@ -18,7 +18,7 @@ fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
   const labels = Object.entries(d.books.reduce((a, b) => (a[b.l] = (a[b.l] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
   $("label").innerHTML += labels.map(([l, n]) => `<option>${esc(l)}</option>`).join("");
   view = (location.hash || "#rank").slice(1);
-  if (!["rank", "new", "search"].includes(view)) view = "rank";
+  if (!["rank", "new"].includes(view)) view = "rank";
   render();
 });
 document.querySelectorAll("#nav a").forEach(a => a.onclick = (e) => { view = a.dataset.v; });
@@ -26,6 +26,8 @@ window.onhashchange = () => { view = (location.hash || "#rank").slice(1); render
 document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { sortKey = b.dataset.k; render(); });
 ["month", "label", "award", "newonly"].forEach(id => $(id).onchange = render);
 $("q").oninput = render;
+$("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
+$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; $("award").checked = $("newonly").checked = false; render(); };
 $("prev").onclick = () => stepMonth(1); $("next").onclick = () => stepMonth(-1);
 function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if (i >= 0 && i < s.options.length) { s.selectedIndex = i; render(); } }
 $("close").onclick = () => $("series").close();
@@ -35,7 +37,6 @@ function val(b, k) { return k === "max" ? D.series[b.s].max : (b[k] ?? -1); }
 function render() {
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.v === view));
   document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.k === sortKey));
-  $("filters").hidden = view !== "search";
   const m = $("month").value, si = $("month").selectedIndex;
   $("prev").disabled = si >= $("month").options.length - 1; $("next").disabled = si <= 0;
   const [y, mo] = m.split("-");
@@ -43,15 +44,15 @@ function render() {
   const all = D.books.filter(b => b.d.startsWith(m));
   let xs = all;
   if (view === "new") xs = xs.filter(b => b.new);
-  if (view === "search") {
-    const q = $("q").value.trim().toLowerCase();
-    if (q) xs = xs.filter(b => (b.t + " " + b.a + " " + b.i).toLowerCase().includes(q));
-    if ($("label").value) xs = xs.filter(b => b.l === $("label").value);
-    if ($("award").checked) xs = xs.filter(b => D.series[b.s].aw.length);
-    if ($("newonly").checked) xs = xs.filter(b => b.new);
-  }
+  const q = $("q").value.trim().toLowerCase();
+  if (q) xs = xs.filter(b => (b.t + " " + b.a + " " + b.i).toLowerCase().includes(q));
+  if ($("label").value) xs = xs.filter(b => b.l === $("label").value);
+  if ($("award").checked) xs = xs.filter(b => D.series[b.s].aw.length);
+  if ($("newonly").checked) xs = xs.filter(b => b.new);
+  const nf = [q, $("label").value, $("award").checked, $("newonly").checked].filter(Boolean).length;
+  $("fcount").textContent = nf ? nf : ""; $("fbtn").classList.toggle("act", nf > 0);
   xs = [...xs].sort((a, b) => (val(b, sortKey) - val(a, sortKey)) || ((b.score || 0) - (a.score || 0)));
-  kpi(all, m); moves(all);
+  kpi(all, m);
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));
   heatTable = mkHeat(all);
   $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="5" class="empty">該当する本がありません</td></tr>`;
@@ -60,20 +61,10 @@ function render() {
 }
 function kpi(all, m) {
   const top = [...all].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
-  const nw = all.filter(b => b.new).length, aw = all.filter(b => b.aw).length;
-  $("kpi").innerHTML = `<div><small>この月の注目度1位</small><b class="kt" onclick="openSeries('${top ? esc(top.s) : ""}')">${top ? esc(D.series[top.s].n) : "—"}</b></div>
+  const nw = all.filter(b => b.new).length;
+  $("kpi").innerHTML = `<div class="k1"><small>注目度1位</small><b class="kt" onclick="openSeries('${top ? esc(top.s) : ""}')">${top ? esc(D.series[top.s].n) : "—"}</b></div>
   <div><small>刊行</small><b>${all.length}<em>冊</em></b></div>
-  <div><small>新シリーズ</small><b>${nw}<em>作</em></b></div>
-  <div><small>受賞作</small><b>${aw}<em>作</em></b></div>`;
-}
-function moves(all) {
-  const by = (f, k) => [...all].filter(f).sort((a, b) => (b[k] || 0) - (a[k] || 0)).slice(0, 4);
-  const chip = (b, em) => `<span class="mv-i" onclick="openSeries('${esc(b.s)}')">${esc(D.series[b.s].n)}<em>${em}</em></span>`;
-  const nw = by(b => b.new && b.score, "score"), aw = by(b => b.aw, "score"), hi = by(b => (b.ac || 0) >= 10 && b.ar, "ar");
-  $("moves").innerHTML =
-    (nw.length ? `<div class="mv"><span class="mv-h new">注目の新シリーズ</span>${nw.map(b => chip(b, b.score + "Pt")).join("")}</div>` : "") +
-    (aw.length ? `<div class="mv"><span class="mv-h solo">受賞作</span>${aw.map(b => chip(b, b.aw.replace(/^\[|\]$/g, "").replace(/＜.*/, ""))).join("")}</div>` : "") +
-    (hi.length ? `<div class="mv"><span class="mv-h up">Amazon高評価</span>${hi.map(b => chip(b, "★" + b.ar)).join("")}</div>` : "");
+  <div><small>新シリーズ</small><b>${nw}<em>作</em></b></div>`;
 }
 let heatTable = {};
 function mkHeat(all) {
