@@ -13,19 +13,33 @@ function cvErr(img) {
 // Amazonの書影は存在しないとき1×1の画像を返すので、小さすぎる画像は空扱い
 document.addEventListener("load", (e) => { const t = e.target; if (t.classList && t.classList.contains("cv") && t.naturalWidth < 10) cvErr(t); }, true);
 
-fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
-  D = d;
-  const months = [...new Set(d.books.map(b => b.d.slice(0, 7)))].sort().reverse();
-  $("month").innerHTML = months.map(m => `<option value="${m}">${m.replace("-", "年")}月</option>`).join("");
-  const labels = Object.entries(d.books.reduce((a, b) => (a[b.l] = (a[b.l] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
-  $("label").innerHTML += labels.map(([l, n]) => `<option>${esc(l)}</option>`).join("");
+// 月の一覧を読み、選んだ月のファイルだけを読む
+let IDX;
+fetch("data/index.json?v=" + Date.now()).then(r => r.json()).then(idx => {
+  IDX = idx;
+  $("month").innerHTML = idx.months.map(m => `<option value="${m}">${m.replace("-", "年")}月</option>`).join("");
   // 最初は一般（文庫・単行本）を外した状態
-  $("cats").innerHTML = d.cats.map(c => `<button class="cat${c.startsWith("一般") ? "" : " on"}" data-c="${c}">${c}</button>`).join("");
+  $("cats").innerHTML = idx.cats.map(c => `<button class="cat${c.startsWith("一般") ? "" : " on"}" data-c="${c}">${c}</button>`).join("");
   document.querySelectorAll("#cats .cat").forEach(b => b.onclick = () => { b.classList.toggle("on"); render(); });
   view = (location.hash || "#rank").slice(1);
   if (!["rank", "new", "early"].includes(view)) view = "rank";
-  render();
+  loadMonth(idx.months[0]);
 });
+const monthCache = {};
+async function loadMonth(m) {
+  $("month").value = m;
+  if (!monthCache[m]) {
+    $("list").innerHTML = '<tr><td colspan="11" class="empty">読み込み中…</td></tr>';
+    monthCache[m] = await (await fetch(`data/${m}.json?v=` + encodeURIComponent(IDX.updated))).json();
+  }
+  D = {...monthCache[m], cats: IDX.cats, updated: IDX.updated};
+  // レーベルの選択肢はその月の本から作る（選んでいたレーベルは残す）
+  const keep = $("label").value;
+  const labels = Object.entries(D.books.reduce((a, b) => (a[b.l] = (a[b.l] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
+  $("label").innerHTML = '<option value="">すべてのレーベル</option>' + labels.map(([l]) => `<option>${esc(l)}</option>`).join("");
+  if (labels.some(([l]) => l === keep)) $("label").value = keep;
+  render();
+}
 document.querySelectorAll("#nav a").forEach(a => a.onclick = (e) => { view = a.dataset.v; });
 window.onhashchange = () => { view = (location.hash || "#rank").slice(1); render(); };
 const TEXTKEYS = ["t", "a", "f", "g"];
@@ -37,13 +51,14 @@ document.querySelectorAll("th.so").forEach(th => {
     render();
   };
 });
-["month", "label", "award", "newonly"].forEach(id => $(id).onchange = render);
+["label", "award", "newonly"].forEach(id => $(id).onchange = render);
+$("month").onchange = () => loadMonth($("month").value);
 $("q").oninput = render;
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
 $("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.toggle("on", !b.dataset.c.startsWith("一般"))); $("award").checked = $("newonly").checked = false; render(); };
 $("prev").onclick = () => stepMonth(1); $("next").onclick = () => stepMonth(-1);
-function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if (i >= 0 && i < s.options.length) { s.selectedIndex = i; render(); } }
+function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if (i >= 0 && i < s.options.length) loadMonth(s.options[i].value); }
 $("close").onclick = () => $("series").close();
 $("series").onclick = (e) => { if (e.target === $("series")) $("series").close(); };
 

@@ -1,4 +1,4 @@
-# data/books.json ＋ 評価データ → docs/data.json（サイトが読むデータ）
+# data/books.json ＋ 評価データ → docs/data/index.json と docs/data/YYYY-MM.json（サイトが読むデータ）
 import json, re, os, unicodedata, datetime
 from pathlib import Path
 
@@ -154,10 +154,22 @@ def main():
         if b["note"].startswith("["): awards.setdefault(b["series"]["id"], set()).add(b["note"])
     out_series = {k: {"n": series_name(s["name"]), "a": s["author"], "l": s["label"], "max": s["n"], "aw": sorted(awards.get(k, [])), "f": s["first"]} for k, s in used.items()}
     for b in out_books: b["score"] = (b["ac"] or 0) + (b["br"] or 0)  # 注目度＝Amazonの評価の数＋読書メーターの登録数
-    (ROOT / "docs").mkdir(exist_ok=True)
-    json.dump({"cats": ["ラノベ・文庫", "ラノベ・単行本", "女性向け・文庫", "女性向け・単行本", "ティーンズラブ", "一般・文庫", "一般・単行本", "その他"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
-               "months": MONTHS, "books": out_books, "series": out_series},
-              open(ROOT / "docs/data.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    # サイトのデータは月ごとのファイルに分ける（サイトは選んだ月の分だけ読む）
+    import shutil
+    out = ROOT / "docs/data"
+    if out.exists(): shutil.rmtree(out)
+    out.mkdir(parents=True)
+    by_month = {}
+    for b in out_books: by_month.setdefault(b["d"][:7], []).append(b)
+    for ym, bs in by_month.items():
+        sids = {b["s"] for b in bs}
+        json.dump({"books": bs, "series": {k: v for k, v in out_series.items() if k in sids}},
+                  open(out / f"{ym}.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({"cats": ["ラノベ・文庫", "ラノベ・単行本", "女性向け・文庫", "女性向け・単行本", "ティーンズラブ", "一般・文庫", "一般・単行本", "その他"],
+               "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
+               "months": sorted(by_month, reverse=True)},
+              open(out / "index.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    (ROOT / "docs/data.json").unlink(missing_ok=True)
     # 評価を取りに行く対象（拡張機能・読書メーター取得が読む）
     targets = [b["isbn"] for b in out_books if b["isbn"] and (b["d"][:7] in RECENT or b["isbn"] not in amz or b["isbn"] not in bm)]
     json.dump(targets, open(ROOT / "docs/targets.json", "w"))
