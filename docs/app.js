@@ -80,13 +80,14 @@ function heat(k, x) { const t = heatTable[k]; if (!x || !t) return 0; return x >
 function row(b, n, maxPt) {
   const s = D.series[b.s];
   const rk = n <= 3 ? `<span class="md md${n}">${n}</span>` : n;
-  const tags = (b.new ? '<span class="tg nw">新シリーズ</span>' : `<span class="tg vo">${b.v ?? "—"}巻／既刊${s.max}</span>`) + (s.aw.length ? '<span class="tg aw">受賞</span>' : "");
+  const ic = (b.new ? '<i class="ic nw" title="新シリーズ">新</i>' : "") + (s.aw.length ? `<i class="ic aw" title="${esc(s.aw.join(" "))}">賞</i>` : "");
+  const vol = b.new || b.v == null ? "" : `<em class="vo">${b.v}巻</em>`;
   const ha = heat("ac", b.ac), hb = heat("br", b.br), hp = heat("score", b.score);
   const amz = b.ac != null ? `<td class="g-c${ha && ha < 3 ? " h" + ha : ""}">${fmt(b.ac)}<small>★${b.ar ?? "—"}</small></td>` : `<td class="g-c na">—</td>`;
   const bmt = b.br != null ? `<td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${fmt(b.br)}<small>${b.bp != null ? b.bp + "%" : "—"}</small></td>` : `<td class="g-c na">—</td>`;
   return `<tr><td class="g-n">${rk}</td>
-  <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${cover(b)}<div class="tx"><b>${esc(b.t)}</b><small>${tags}${esc(b.a)}　${esc(b.l)}</small></div></div></td>
-  ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span><u class="h${hp}" style="width:${Math.round((b.score || 0) / maxPt * 100)}%"></u></td></tr>`;
+  <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${cover(b)}${ic}<b>${esc(b.t)}</b>${vol}<small>${esc(b.a)}　${esc(b.l)}</small></div></td>
+  ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td></tr>`;
 }
 function openSeries(k) {
   if (!k) return;
