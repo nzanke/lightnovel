@@ -294,3 +294,18 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 .dday{font-size:12px;line-height:1.5}
 .dday .dstat{margin:0;display:inline}
 @media (max-width:520px){.dday .dstat{display:inline}.dbar{gap:8px}}
+/* 月の選択欄と同じ行に、同じ見た目のボタン */
+.dbar{flex-direction:row;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.dbtn{margin-left:auto;display:flex;gap:8px}
+.pbtn{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:14px/1 var(--sans);cursor:pointer;display:inline-flex;align-items:center}
+.pbtn:hover{border-color:var(--line-strong)}
+#ibtn.act{background:var(--fg);border-color:var(--fg);color:var(--card);font-weight:700}
+#fbtn.act{background:var(--fg);border-color:var(--fg);color:var(--card);font-weight:700}
+#fbtn span:not(:empty){display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;border-radius:9px;background:var(--card);color:var(--fg);font:700 11px var(--num)}
+@media (max-width:520px){
+  .dbar{gap:8px}
+  .dctl button{width:36px;height:36px}.dctl select{height:36px;padding:0 8px}
+  .pbtn{height:36px;padding:0 12px}
+  .dbtn{gap:4px}
+  .dday{order:3;width:100%}
+}
