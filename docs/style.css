@@ -369,3 +369,6 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
   .pbtn{height:32px;font-size:13px;padding:0 10px}
   .dday .dstat{font-size:11px}
 }
+/* 著者は5文字分 */
+.c-a{width:76px}
+@media (max-width:520px){.c-a{width:49px}}

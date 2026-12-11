@@ -19,7 +19,8 @@ fetch("data.json?v=" + Date.now()).then(r => r.json()).then(d => {
   $("month").innerHTML = months.map(m => `<option value="${m}">${m.replace("-", "年")}月</option>`).join("");
   const labels = Object.entries(d.books.reduce((a, b) => (a[b.l] = (a[b.l] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
   $("label").innerHTML += labels.map(([l, n]) => `<option>${esc(l)}</option>`).join("");
-  $("cats").innerHTML = d.cats.map(c => `<button class="cat" data-c="${c}">${c}</button>`).join("");
+  // 最初は一般（文庫・単行本）を外した状態
+  $("cats").innerHTML = d.cats.map(c => `<button class="cat${c.startsWith("一般") ? "" : " on"}" data-c="${c}">${c}</button>`).join("");
   document.querySelectorAll("#cats .cat").forEach(b => b.onclick = () => { b.classList.toggle("on"); render(); });
   view = (location.hash || "#rank").slice(1);
   if (!["rank", "new"].includes(view)) view = "rank";
@@ -40,7 +41,7 @@ document.querySelectorAll("th.so").forEach(th => {
 $("q").oninput = render;
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
-$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.remove("on")); $("award").checked = $("newonly").checked = false; render(); };
+$("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.toggle("on", !b.dataset.c.startsWith("一般"))); $("award").checked = $("newonly").checked = false; render(); };
 $("prev").onclick = () => stepMonth(1); $("next").onclick = () => stepMonth(-1);
 function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if (i >= 0 && i < s.options.length) { s.selectedIndex = i; render(); } }
 $("close").onclick = () => $("series").close();
@@ -78,7 +79,8 @@ function render() {
   if ($("label").value) xs = xs.filter(b => b.l === $("label").value);
   if ($("award").checked) xs = xs.filter(b => D.series[b.s].aw.length);
   if ($("newonly").checked) xs = xs.filter(b => b.new);
-  const nf = [cs.length, q, $("label").value, $("award").checked, $("newonly").checked].filter(Boolean).length;
+  const isDefaultCats = cs.length === D.cats.filter(c => !c.startsWith("一般")).length && cs.every(c => !c.startsWith("一般"));
+  const nf = [!isDefaultCats, q, $("label").value, $("award").checked, $("newonly").checked].filter(Boolean).length;
   $("fcount").textContent = nf ? nf : ""; $("fbtn").classList.toggle("act", nf > 0);
   xs = [...xs].sort(cmp);
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));
@@ -86,10 +88,10 @@ function render() {
   $("ibtn").classList.toggle("act", showImg); $("ibtn").setAttribute("aria-pressed", showImg);
   document.body.classList.toggle("noimg", !showImg);
   document.querySelector(".gwrap").hidden = showImg; $("gal").hidden = !showImg;
-  if (showImg) { $("gal").innerHTML = xs.slice(0, 300).map((b, n) => card(b, n + 1)).join("") || '<p class="empty">該当する本がありません</p>'; }
-  else $("list").innerHTML = xs.slice(0, 300).map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="11" class="empty">該当する本がありません</td></tr>`;
+  if (showImg) { $("gal").innerHTML = xs.map((b, n) => card(b, n + 1)).join("") || '<p class="empty">該当する本がありません</p>'; }
+  else $("list").innerHTML = xs.map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="11" class="empty">該当する本がありません</td></tr>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
-  $("count").textContent = `${xs.length}冊を表示（${xs.length > 300 ? "上位300冊まで。" : ""}この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
+  $("count").textContent = `${xs.length}冊を表示（この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
 }
 let heatTable = {};
 function mkHeat(all) {
