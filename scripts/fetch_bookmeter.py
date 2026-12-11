@@ -16,20 +16,26 @@ targets = [i for i in json.load(open(ROOT / "docs/targets.json")) if len(i) == 1
 todo = [i for i in targets if db.get(i, {}).get("fetched", "")[:7] != today[:7]]  # 今月まだ取っていないもの
 if LIMIT: todo = todo[:LIMIT]
 ok = ng = 0
+errs = {}
 for n, i in enumerate(todo):
-    try:
-        r = urllib.request.urlopen(urllib.request.Request(f"https://bookmeter.com/b/{isbn10(i)}", headers={"User-Agent": UA, "Accept-Language": "ja-JP"}), timeout=20)
-        h = r.read().decode("utf-8", "ignore")
-        db[i] = {"id": r.geturl().rsplit("/", 1)[-1], "reg": num(r'bm-details-side__pickup">(\d+)', h),
-                 "rev": num(r'感想・レビュー\s*</[^>]+>\s*<[^>]+>\s*(\d+)', h),
-                 "pct": num(r'supplement__value average">(\d+)', h), "fetched": today}
-        ok += 1
-    except urllib.error.HTTPError as e:
-        if e.code == 404: db[i] = {"missing": True, "fetched": today}
-        ng += 1
-    except Exception:
+    for k in range(3):
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(f"https://bookmeter.com/b/{isbn10(i)}", headers={"User-Agent": UA, "Accept-Language": "ja-JP"}), timeout=20)
+            h = r.read().decode("utf-8", "ignore")
+            db[i] = {"id": r.geturl().rsplit("/", 1)[-1], "reg": num(r'bm-details-side__pickup">(\d+)', h),
+                     "rev": num(r'感想・レビュー\s*</[^>]+>\s*<[^>]+>\s*(\d+)', h),
+                     "pct": num(r'supplement__value average">(\d+)', h), "fetched": today}
+            ok += 1; break
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                db[i] = {"missing": True, "fetched": today}; ng += 1; break
+            errs[e.code] = errs.get(e.code, 0) + 1
+        except Exception as e:
+            errs[type(e).__name__] = errs.get(type(e).__name__, 0) + 1
+        if k < 2: time.sleep(30)  # 一時的なエラーは30秒待ってやり直す
+    else:
         ng += 1
     if n % 50 == 49: json.dump(db, open(p, "w"), ensure_ascii=False, indent=0)
-    time.sleep(1.5)
+    time.sleep(2.5)
 json.dump(db, open(p, "w"), ensure_ascii=False, indent=0)
-print("取得", ok, "失敗・未登録", ng, "残り", len(targets) - len(todo) if LIMIT else 0)
+print("エラーの内訳", errs); print("取得", ok, "失敗・未登録", ng, "残り", len(targets) - len(todo) if LIMIT else 0)
