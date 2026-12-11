@@ -372,3 +372,5 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 /* 著者は5文字分 */
 .c-a{width:76px}
 @media (max-width:520px){.c-a{width:49px}}
+/* スマホでは判型・区分の列を出さない */
+@media (max-width:520px){.c-f,.c-g,.g .g-f,.g .g-g{display:none}.g tr>.g-p{border-right:0}}
