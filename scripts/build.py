@@ -3,7 +3,7 @@ import json, re, os, unicodedata, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MONTHS = [m for m in os.environ.get("MONTHS", "2026-10").split(",") if m]  # 表示する発売月
+MONTHS = [m for m in os.environ.get("MONTHS", "2026-09,2026-10").split(",") if m]  # 表示する発売月
 MONTHS_ALL = MONTHS
 
 EXCLUDE_LABEL = ("コミック化",)
