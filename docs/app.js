@@ -65,7 +65,7 @@ function render() {
   const m = $("month").value, si = $("month").selectedIndex;
   $("prev").disabled = si >= $("month").options.length - 1; $("next").disabled = si <= 0;
   const [y, mo] = m.split("-");
-  $("dday").innerHTML = `<span>${y}</span>${+mo}月<small>発売</small><i class="dstat">刊行 <b>${D.books.filter(b => b.d.startsWith(m)).length}</b>冊・新シリーズ <b>${D.books.filter(b => b.d.startsWith(m) && b.new).length}</b>作</i>`;
+  $("dday").innerHTML = `<i class="dstat">刊行 <b>${D.books.filter(b => b.d.startsWith(m)).length}</b>冊・新シリーズ <b>${D.books.filter(b => b.d.startsWith(m) && b.new).length}</b>作</i>`;
   const all = D.books.filter(b => b.d.startsWith(m));
   let xs = all;
   if (view === "new") xs = xs.filter(b => b.new);
