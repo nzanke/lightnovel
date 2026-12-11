@@ -170,6 +170,7 @@ def main():
             else: unmatched.append(f"{ym} {aw['title']}")
     # 「文学賞の世界」の受賞作（ラノベの杜で受賞の書き込みが抜けている本を補う）。刊行月±1か月で、書名か著者が合う本
     for pz in load("data/prizes.json") or []:
+        if pz["pub"] < "2024-12": continue
         k, ak, hit = tkey(pz["title"]), akey(pz["author"]), None
         for d in (0, 1, -1):
             for b in books:
@@ -182,6 +183,22 @@ def main():
         have = hit["note"] + " ".join(lnaw.get(hit["isbn"], []))
         if rnd and f"第{rnd.group(1)}回{rnd.group(2)}" in have: continue  # ラノベの杜に書き込みがあれば重ねない
         lnaw.setdefault(hit["isbn"], []).append("[" + pz["award"] + "]")
+    # Wikipedia の賞の記事の受賞作。刊行月がないので、書名（応募時か刊行時）と著者の両方が合う1巻目の本に付ける
+    firsts = [b for b in books if not b["edition"] and b["vol"] == 1 and not b["reissue"]]
+    wiki_hit = 0
+    for wa in load("data/wiki_awards.json") or []:
+        if wa["year"] < 2020: continue
+        ks = {tkey(t) for t in wa["titles"]} - {""}
+        aks = {akey(a) for a in wa["author"]} - {""}
+        rnd = re.match(r"第(\d+)回(.+?)〈", wa["award"])
+        for b in firsts:
+            bk = tkey(b["title"])
+            if not any(bk == k or (len(k) >= 6 and bk.startswith(k)) or (len(bk) >= 6 and k.startswith(bk)) for k in ks): continue
+            if aks and akey(b["author"]) not in aks: continue
+            have = nfkc(b["note"] + " ".join(lnaw.get(b["isbn"], []))).lower()
+            if rnd and nfkc(f"第{rnd.group(1)}回{rnd.group(2)}").lower() in have: continue
+            lnaw.setdefault(b["isbn"], []).append("[" + wa["award"] + "]"); wiki_hit += 1
+    print("Wikipedia の受賞作で補った本", wiki_hit)
     if unmatched: print("アワードの照合で見つからない本", len(unmatched), unmatched[:10])
     # 新人のデビュー作：その著者が1975年以降の記録で初めて出てくる月の本（新装版などは除く）
     # 1975〜2024年の記録にないレーベル（TLなど、2026年に取り込みを広げた分）は判定しない
@@ -204,7 +221,7 @@ def main():
         out_books.append({
             "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
             "asin": r.get("asin") or a.get("asin") or isbn10(b["isbn"]),  # 読書メーターの番号（紙の本）を優先
-            "v": v, "sh": False, "kk": b["isbn"] in KAKU, "nr": is_narou(b),
+            "v": v, "sh": False, "kk": b["isbn"] in KAKU, "nr": is_narou(b), "ak": dkey(b["author"]),
             "db": v == 1 and not b["reissue"] and b["label"] in HLAB and CAT.get(b["label"]) != "ティーンズラブ" and first.get(dkey(b["author"])) == b["date"][:7], "s": s["id"], "aw": " ".join(([b["note"]] if b["note"].startswith("[") else []) + lnaw.get(b["isbn"], [])),
             "new": v == 1 and not b["reissue"],
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"), "bam": r.get("asin"),
@@ -230,6 +247,33 @@ def main():
                "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
                "months": sorted(by_month, reverse=True)},
               open(out / "index.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    # 著者ごとの作品履歴（1975年からの記録をシリーズ単位で）と受賞歴。サイトは著者を押したときだけ読む
+    shown = {b["ak"] for b in out_books}
+    au = {}
+    for r in hist + [b for b in books if not b["edition"]]:
+        k = dkey(r["author"])
+        if k not in shown: continue
+        a = au.setdefault(k, {"n": r["author"], "s": {}, "aw": []})
+        sr = r["series"]; e = a["s"].setdefault(sr["id"], [series_name(sr["name"]), r["label"], r["date"][:7], r["date"][:7], 0])
+        e[3] = max(e[3], r["date"][:7]); e[4] += 1
+        for x in ([r["note"]] if r.get("note", "").startswith("[") else []) + lnaw.get(r.get("isbn", ""), []):
+            x = x.strip("[]")
+            if x not in a["aw"]: a["aw"].append(x)
+    for src in (load("data/prizes.json") or [], load("data/wiki_awards.json") or []):
+        for pz in src:
+            names = [pz["author"]] if isinstance(pz["author"], str) else pz["author"]
+            titles = [pz["title"]] if "title" in pz else pz["titles"][:1]
+            for nm in names:
+                k = dkey(nm)
+                if k in au:
+                    have = nfkc(" ".join(au[k]["aw"])).lower()
+                    rnd = re.match(r"第(\d+)回(.+?)〈", pz["award"])
+                    if not (rnd and nfkc(f"第{rnd.group(1)}回{rnd.group(2)}").lower() in have):
+                        au[k]["aw"].append(pz["award"] + (f"『{titles[0]}』" if titles else ""))
+                    break
+    out_au = {k: {"n": a["n"], "aw": a["aw"], "s": sorted(a["s"].values(), key=lambda e: e[2])} for k, a in au.items()}
+    json.dump(out_au, open(out / "authors.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    print("著者", len(out_au), "受賞歴あり", sum(1 for a in out_au.values() if a["aw"]))
     (ROOT / "docs/data.json").unlink(missing_ok=True)
     # 評価を取りに行く対象（拡張機能・読書メーター取得が読む）
     targets = [b["isbn"] for b in out_books if b["isbn"] and (b["d"][:7] in RECENT or b["isbn"] not in amz or b["isbn"] not in bm)]

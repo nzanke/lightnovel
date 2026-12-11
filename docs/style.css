@@ -374,3 +374,12 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 @media (max-width:520px){.c-a{width:49px}}
 /* スマホでは判型・区分の列を出さない */
 @media (max-width:520px){.c-f,.c-g,.g .g-f,.g .g-g{display:none}.g tr>.g-p{border-right:0}}
+
+/* 数字のリンク（Amazon・読書メーターへ）と著者の押せる表示 */
+a.nl{color:inherit;text-decoration:underline;text-decoration-color:#c8c8c8;text-underline-offset:2px}
+a.nl:hover{text-decoration-color:currentColor}
+.g td.g-a,.au{cursor:pointer}
+.g td.g-a:hover,.au:hover{text-decoration:underline}
+.a-h{font-size:14px;margin:16px 0 8px}
+.a-none{font-size:12px;color:var(--sub);margin:0}
+.g .g-d{width:64px;text-align:center;font-family:"BIZ UDGothic",monospace;font-size:12px}

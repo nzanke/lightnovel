@@ -1,6 +1,6 @@
 # 「文学賞の世界」（prizesworld.com）のライトノベルの賞のページから、受賞作と刊行年月・レーベルを集めて data/prizes.json に保存する
 # ラノベの杜は受賞の書き込みが抜けることがあるので、こちらで補う（例：第32回電撃小説大賞〈金賞〉『歌姫を殺したい』）
-# 賞のページは一覧ページ（menu_lightnovel.htm）のリンクから取る。2024年以降に刊行された受賞作だけ残す
+# 賞のページは一覧ページ（menu_lightnovel.htm）のリンクから取る。全部の回を残す（著者の受賞歴に使う）
 import html, json, re, sys, time, urllib.request
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,9 +34,8 @@ def parse(h):
                 author = text(re.split(r"<br>|<span", tds.get("cell_author", ""))[0])
                 media = text(tds.get("cell_media", ""))
                 m = re.search(r"(\d{4})年(\d{1,2})月", media)
-                if not m or not prize or "候補" in prize: continue
-                pub = f"{m.group(1)}-{int(m.group(2)):02d}"
-                if pub < "2024-06": continue
+                if not prize or "候補" in prize: continue
+                pub = f"{m.group(1)}-{int(m.group(2)):02d}" if m else ""
                 out.append({"award": f"第{rnd}回{name}〈{prize}〉", "author": author, "title": title, "pub": pub, "media": media.split("・", 1)[-1]})
     return out
 if __name__ == "__main__":

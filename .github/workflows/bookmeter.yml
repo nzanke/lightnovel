@@ -25,6 +25,8 @@ jobs:
         run: python scripts/fetch_narou.py
       - name: 文学賞の世界の受賞作を読む
         run: python scripts/fetch_prizes.py
+      - name: Wikipedia の賞の記事を読む
+        run: python scripts/fetch_wiki_awards.py
       - run: python scripts/build.py
       - run: |
           git config user.name nzanke && git config user.email nzanke@users.noreply.github.com

@@ -123,16 +123,18 @@ function mkHeat(all) {
   return h;
 }
 function heat(k, x) { const t = heatTable[k]; if (!x || !t) return 0; return x >= t[0] ? 1 : x >= t[1] ? 2 : x >= t[2] ? 3 : 0; }
+const AMZ = b => `https://www.amazon.co.jp/dp/${b.asin}`, BM = b => b.bid ? `https://bookmeter.com/books/${b.bid}` : `https://bookmeter.com/b/${b.bam || b.asin}`;
+const lk = (u, t) => `<a class="nl" href="${u}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${t}</a>`;
 function row(b, n, maxPt) {
   const s = D.series[b.s];
   const rk = n;
   const ic = s.aw.length ? `<span class="ics"><i class="ic aw" title="${esc(s.aw.join(" "))}">賞</i></span>` : "";
   const vol = b.new ? '<td class="g-v nw" title="新シリーズ">新</td>' : b.sh ? '<td class="g-v" title="短編集">短</td>' : `<td class="g-v">${b.v ?? "—"}</td>`;
   const ha = heat("ac", b.ac), hb = heat("br", b.br), hp = heat("score", b.score);
-  const amz = b.ac != null ? `<td class="g-c${ha && ha < 3 ? " h" + ha : ""}">${fmt(b.ac)}</td><td class="g-s">${b.ar != null ? b.ar.toFixed(1) : "—"}</td>` : `<td class="g-c na">—</td><td class="g-s na">—</td>`;
-  const bmt = b.br != null ? `<td class="g-c">${fmt(b.bv ?? 0)}</td><td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${fmt(b.br)}</td>` : `<td class="g-c na">—</td><td class="g-c na">—</td>`;
+  const amz = b.ac != null ? `<td class="g-c${ha && ha < 3 ? " h" + ha : ""}">${lk(AMZ(b), fmt(b.ac))}</td><td class="g-s">${lk(AMZ(b), b.ar != null ? b.ar.toFixed(1) : "—")}</td>` : `<td class="g-c na">—</td><td class="g-s na">—</td>`;
+  const bmt = b.br != null ? `<td class="g-c">${lk(BM(b), fmt(b.bv ?? 0))}</td><td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${lk(BM(b), fmt(b.br))}</td>` : `<td class="g-c na">—</td><td class="g-c na">—</td>`;
   return `<tr><td class="g-n">${rk}</td>
-  <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b></div></td>${vol}<td class="g-a" title="${esc(b.a)}">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
+  <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b></div></td>${vol}<td class="g-a" title="${esc(b.a)}" onclick="openAuthor('${esc(b.ak)}')">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
   ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td><td class="g-f"><span class="lg">${b.f === "文" ? "文庫" : "単行本"}</span><span class="sh">${b.f}</span></td><td class="g-g"><span class="lg">${gen(b)}</span><span class="sh">${gen(b)[0]}</span></td></tr>`;
 }
 function icons(b, s) {
@@ -143,14 +145,14 @@ function card(b, n) {
   const s = D.series[b.s], hp = heat("score", b.score);
   return `<div class="gc" onclick="openSeries('${esc(b.s)}')">
   <div class="gimg">${cover(b)}<span class="grk">${n}</span><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></div>
-  <div class="gtx">${icons(b, s)}<b>${esc(b.t)}${b.new ? '<em class="vol nw">新</em>' : b.sh ? '<em class="vol">短編集</em>' : b.v != null ? `<em class="vol">${b.v}巻</em>` : ""}</b><small>${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</small>
-  <small class="gn">${b.f === "文" ? "文庫" : "単行本"}・${gen(b)}　Amazon ${b.ac != null ? fmt(b.ac) + "・★" + (b.ar ?? "—") : "—"}　読メ ${b.br != null ? fmt(b.br) : "—"}</small></div></div>`;
+  <div class="gtx">${icons(b, s)}<b>${esc(b.t)}${b.new ? '<em class="vol nw">新</em>' : b.sh ? '<em class="vol">短編集</em>' : b.v != null ? `<em class="vol">${b.v}巻</em>` : ""}</b><small class="au" onclick="event.stopPropagation();openAuthor('${esc(b.ak)}')">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</small>
+  <small class="gn">${b.f === "文" ? "文庫" : "単行本"}・${gen(b)}　Amazon ${b.ac != null ? lk(AMZ(b), fmt(b.ac) + "・★" + (b.ar ?? "—")) : "—"}　読メ ${b.br != null ? lk(BM(b), fmt(b.br)) : "—"}</small></div></div>`;
 }
 function openSeries(k) {
   if (!k) return;
   const s = D.series[k], vs = D.books.filter(b => b.s === k).sort((a, b) => (a.v || 0) - (b.v || 0));
   const f = vs[vs.length - 1];
-  $("sbody").innerHTML = `<div class="w-hero">${cover(f)}<div class="w-name"><h2>${esc(s.n)}</h2><span>${esc(s.a)}　${esc(s.l)}</span><span>初出 ${s.f}（2025年以降の刊行から判定）</span></div></div>
+  $("sbody").innerHTML = `<div class="w-hero">${cover(f)}<div class="w-name"><h2>${esc(s.n)}</h2><span><a class="au" onclick="openAuthor('${esc(f.ak)}')">${esc(s.a)}</a>　${esc(s.l)}</span><span>初出 ${s.f}（2025年以降の刊行から判定）</span></div></div>
   <div class="kpi"><div><small>既刊</small><b>${s.max}<em>巻</em></b></div>
   <div><small>Amazon評価数</small><b>${vs.some(b => b.ac != null) ? fmt(vs.reduce((a, b) => a + (b.ac || 0), 0)) + "<em>件</em>" : "—"}</b></div>
   <div><small>読書メーター登録</small><b>${vs.some(b => b.br != null) ? fmt(vs.reduce((a, b) => a + (b.br || 0), 0)) : "—"}</b></div>
@@ -158,8 +160,26 @@ function openSeries(k) {
   ${s.aw.length ? `<div class="aw-list">${s.aw.map(esc).join("<br>")}</div>` : ""}
   <div class="gwrap"><table class="g w-tbl"><thead><tr><th class="g-n">巻</th><th class="g-t">タイトル</th><th class="g-c">Amazon</th><th class="g-c">読メ</th></tr></thead><tbody>
   ${vs.map(b => `<tr><td class="g-n">${b.v ?? "—"}</td><td class="g-t" style="cursor:default"><div class="tx"><b>${esc(b.t)}</b><small>${b.d}　<a href="https://www.amazon.co.jp/dp/${b.asin}" target="_blank" rel="noopener">Amazon</a>${b.bid ? `　<a href="https://bookmeter.com/books/${b.bid}" target="_blank" rel="noopener">読書メーター</a>` : ""}</small></div></td>
-  ${b.ac != null ? `<td class="g-c">${fmt(b.ac)}<small>★${b.ar ?? "—"}</small></td>` : '<td class="g-c na">—</td>'}
-  ${b.br != null ? `<td class="g-c">${fmt(b.br)}<small>${b.bp ?? "—"}%</small></td>` : '<td class="g-c na">—</td>'}</tr>`).join("")}
+  ${b.ac != null ? `<td class="g-c">${lk(AMZ(b), fmt(b.ac))}<small>★${b.ar ?? "—"}</small></td>` : '<td class="g-c na">—</td>'}
+  ${b.br != null ? `<td class="g-c">${lk(BM(b), fmt(b.br))}<small>${b.bp ?? "—"}%</small></td>` : '<td class="g-c na">—</td>'}</tr>`).join("")}
+  </tbody></table></div>`;
+  $("series").showModal();
+}
+
+// 著者の受賞歴と作品履歴（1975年からの記録。著者を押したときだけ読む）
+let AU = null;
+async function openAuthor(k) {
+  if (!k) return;
+  if (!AU) AU = await (await fetch("data/authors.json?v=" + encodeURIComponent(IDX.updated))).json();
+  const a = AU[k];
+  if (!a) return;
+  const ws = [...a.s].sort((x, y) => y[2].localeCompare(x[2]));
+  const n = ws.reduce((t, w) => t + w[4], 0);
+  $("sbody").innerHTML = `<div class="w-name"><h2>${esc(a.n.split(/[\s　]+(原作|原案|キャラクター原案|イラスト)/)[0])}</h2><span>作品 ${ws.length}シリーズ・${n}冊（1975年以降、ラノベの杜の記録から）</span></div>
+  <h3 class="a-h">受賞歴</h3>${a.aw.length ? `<div class="aw-list">${a.aw.map(esc).join("<br>")}</div>` : '<p class="a-none">記録なし</p>'}
+  <h3 class="a-h">作品履歴</h3>
+  <div class="gwrap"><table class="g w-tbl"><thead><tr><th class="g-d">初出</th><th class="g-t">シリーズ</th><th class="g-n">冊数</th></tr></thead><tbody>
+  ${ws.map(w => `<tr><td class="g-d">${w[2].replace("-", ".")}</td><td class="g-t" style="cursor:default"><div class="tx"><b>${esc(w[0])}</b><small>${esc(w[1])}${w[3] !== w[2] ? `　最新 ${w[3].replace("-", ".")}` : ""}</small></div></td><td class="g-n">${w[4]}</td></tr>`).join("")}
   </tbody></table></div>`;
   $("series").showModal();
 }
