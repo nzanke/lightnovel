@@ -1,0 +1,30 @@
+name: 読書メーター取得
+on:
+  workflow_dispatch:
+    inputs:
+      limit: {description: "件数の上限（0は全件）", default: "0"}
+  push:
+    paths: ["trigger/bookmeter.txt"]
+  schedule:
+    - cron: "17 18 1 * *"   # 毎月2日 3:17（日本時間）
+permissions: {contents: write}
+concurrency: {group: data, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: 件数の上限を決める（合図ファイルの LIMIT= を使う）
+        run: |
+          L="${{ github.event.inputs.limit }}"
+          if [ "${{ github.event_name }}" = "push" ]; then L=$(grep -o 'LIMIT=[0-9]*' trigger/bookmeter.txt | cut -d= -f2); fi
+          echo "LIMIT=${L:-0}" >> $GITHUB_ENV
+      - run: python scripts/fetch_bookmeter.py
+      - run: python scripts/build.py
+      - run: |
+          git config user.name nzanke && git config user.email nzanke@users.noreply.github.com
+          git add data docs && (git commit -m "読書メーターの評価を更新" || true)
+          git pull --rebase -q && git push
