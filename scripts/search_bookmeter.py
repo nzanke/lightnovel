@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         nt = norm(title); mv = re.match(r"^(.*?\d+)", nt)
         key = mv.group(1) if mv and len(mv.group(1)) >= 4 else nt[:16]
         base = re.sub(r"[\s　]*[（(]?[0-9０-９]+[）)]?([\s　].*)?$", "", title).strip() or title
-        for q in [f"{base} {author}", base, title]:
+        for q in [i, f"{base} {author}", base]:  # ISBN-13 → 巻数を外した書名＋著者 → 書名
             pg.goto("https://bookmeter.com/search?keyword=" + __import__("urllib.parse").parse.quote(q), timeout=30000)
             pg.wait_for_timeout(3500)
             cands = pg.evaluate("""() => [...document.querySelectorAll("a[href*='/books/']")].filter(a => /\\/books\\/\\d+/.test(a.getAttribute('href'))).map(a => ({href: a.getAttribute('href'), text: (a.closest('li') || a.parentElement).innerText || a.innerText}))""")
@@ -40,7 +40,8 @@ with sync_playwright() as pw:
                      "asin": (re.search(r"amazon\.co\.jp/dp/([A-Z0-9]{10})", h) or [None, None])[1]}
             ok += 1; print("見つけた", i, title[:30], "→", bid, db[i]["reg"])
         else:
-            db[i]["searched"] = today; ng += 1; print("見つからない", i, title[:30], "候補", len(cands))
+            db[i]["searched"] = today; ng += 1; print("見つからない", i, title[:30], "照合語", key, "候補", len(cands))
+            for c in cands[:8]: print("    候補:", re.sub(r"\s+", " ", c["text"] or "")[:60])
         time.sleep(2)
     br.close()
 json.dump(db, open(p, "w"), ensure_ascii=False, indent=0)
