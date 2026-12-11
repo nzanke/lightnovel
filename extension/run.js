@@ -10,6 +10,9 @@ const wait = () => sleep(2500 + Math.random() * 2500);
 function isbn10(i) { const b = i.slice(3, 12); let s = 0; for (let k = 0; k < 9; k++) s += (10 - k) * +b[k]; const c = (11 - s % 11) % 11; return b + (c === 10 ? "X" : c); }
 function b64(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
 function unb64(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0))); }
+// 読み取る前に、ページ内のスクリプトと埋め込みの命令（onclick など）を取り除く（Chrome の安全の警告を出さないため）
+const inert = (h) => h.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/javascript:/gi, "");
+const parse = (h) => new DOMParser().parseFromString(inert(h), "text/html");
 const isCaptcha = (h) => /captcha|validateCaptcha/i.test(h) && !/productTitle|s-result-item/.test(h);
 
 // Amazon の商品ページを読む
@@ -28,7 +31,7 @@ async function amazonSearch(isbn) {
   const res = await fetch(`https://www.amazon.co.jp/s?k=${isbn}&i=stripbooks`, {credentials: "include"});
   const h = await res.text();
   if (isCaptcha(h)) return {captcha: true};
-  const doc = new DOMParser().parseFromString(h, "text/html");
+  const doc = parse(h);
   const it = doc.querySelector('[data-component-type="s-search-result"][data-asin]:not([data-asin=""])');
   return it ? {asin: it.getAttribute("data-asin")} : {};
 }
@@ -36,7 +39,7 @@ async function amazonSearch(isbn) {
 async function bookmeter(code) {
   const res = await fetch(`https://bookmeter.com/b/${code}`, {credentials: "omit"});
   if (res.status === 404 || !/\/books\/\d+/.test(res.url)) return {missing: true};
-  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+  const doc = parse(await res.text());
   const num = (sel) => { const e = doc.querySelector(sel); return e ? +e.textContent.trim() : null; };
   return {id: res.url.match(/\/books\/(\d+)/)[1], reg: num(".bm-details-side__pickup"), rev: num(".supplement__review .supplement__value"), pct: num(".supplement__value.average")};
 }
