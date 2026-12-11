@@ -247,3 +247,16 @@ dialog .w-tbl td.g-c small{display:block;margin:0}
 .gtx b em.vol{font:500 12px var(--num);font-style:normal;color:var(--muted);margin-left:4px}
 .gtx .ics:empty{display:none}
 @media (max-width:520px){.g td.g-t .row em.vol{font-size:10px;margin-left:-2px}.ic.sp{display:inline-grid}}
+/* 注目度の色を控えめに：薄い地＋濃いめの文字 */
+.pt.h1,.gimg .pt.h1{background:#fde4e4;color:#b42323}
+.pt.h2,.gimg .pt.h2{background:#ffeadb;color:#b8460c}
+.pt.h3,.gimg .pt.h3{background:#fff4c7;color:#7a5c00}
+.g td.g-p span.pt{font-weight:700}
+.g td.g-p span.pt:not(.h1):not(.h2):not(.h3){color:var(--sub)}
+.g td.g-c.h1{color:#b42323}
+.g td.g-c.h2{color:inherit}
+@media (prefers-color-scheme:dark){
+  .pt.h1,.gimg .pt.h1{background:#3d1d1d;color:#ff8787}
+  .pt.h2,.gimg .pt.h2{background:#3b2616;color:#ffa94d}
+  .pt.h3,.gimg .pt.h3{background:#352d12;color:#ffd43b}
+  .g td.g-c.h1{color:#ff8787}}
