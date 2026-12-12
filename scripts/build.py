@@ -210,13 +210,14 @@ def main():
         return m[0] if m else None
     for name, path, label_ok in [("HJ小説大賞", "data/hj_awards.json", lambda l: "HJ" in l),
                                  ("講談社ラノベ文庫新人賞", "data/kodansha_awards.json", lambda l: l == "講談社ラノベ文庫"),
-                                 ("集英社ライトノベル新人賞", "data/shueisha_awards.json", lambda l: l == "ダッシュエックス文庫")]:
+                                 ("集英社ライトノベル新人賞", "data/shueisha_awards.json", lambda l: l == "ダッシュエックス文庫"),
+                                 ("手追加の受賞", "data/awards_manual.json", lambda l: True)]:
         hit_n = 0
         awards_src = load(path) or []
         for b in firsts:
             if not label_ok(b["label"]): continue
             bk = tkey(b["title"])
-            cand = [wa for wa in awards_src if int(b["date"][:4]) >= wa["year"]]
+            cand = [wa for wa in awards_src if int(b["date"][:4]) >= wa["year"] and wa.get("label", b["label"]) == b["label"]]
             hit = [wa for wa in cand if tmatch(wa, bk)]  # 書名が合うものを優先。合わなければ著者で合わせる（著者に受賞が1つだけのとき）
             if not hit:
                 hit = [wa for wa in cand if akey(b["author"]) in {akey(a) for a in wa["author"]}]
@@ -287,7 +288,7 @@ def main():
         for x in ([r["note"]] if r.get("note", "").startswith("[") else []) + lnaw.get(r.get("isbn", ""), []):
             x = x.strip("[]")
             if x not in a["aw"]: a["aw"].append(x)
-    for src in (load("data/prizes.json") or [], load("data/wiki_awards.json") or [], load("data/hj_awards.json") or [], load("data/kodansha_awards.json") or [], load("data/shueisha_awards.json") or []):
+    for src in (load("data/prizes.json") or [], load("data/wiki_awards.json") or [], load("data/hj_awards.json") or [], load("data/kodansha_awards.json") or [], load("data/shueisha_awards.json") or [], load("data/awards_manual.json") or []):
         for pz in src:
             names = [pz["author"]] if isinstance(pz["author"], str) else pz["author"]
             titles = [pz["title"]] if "title" in pz else pz["titles"][:1]
