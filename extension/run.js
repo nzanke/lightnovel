@@ -7,7 +7,7 @@ const st = (s) => document.getElementById("st").textContent = s;
 const log = (s) => { const el = document.getElementById("log"); el.textContent = s + "\n" + el.textContent.slice(0, 30000); };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 function isbn10(i) { const b = i.slice(3, 12); let s = 0; for (let k = 0; k < 9; k++) s += (10 - k) * +b[k]; const c = (11 - s % 11) % 11; return b + (c === 10 ? "X" : c); }
-function b64(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
+function b64(s) { const bytes = new TextEncoder().encode(s); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(bin); }
 function unb64(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0))); }
 // 読み取る前に、ページ内のスクリプトと埋め込みの命令（onclick など）を取り除く（Chrome の安全の警告を出さないため）
 const inert = (h) => h.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/javascript:/gi, "");
