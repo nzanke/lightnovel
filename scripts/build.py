@@ -132,6 +132,7 @@ def main():
     hist = [{"date": d, "label": l, "title": t, "author": a, "isbn": "", "note": ""} for d, l, t, a in load("data/history.json") or [] if l not in EXCLUDE_LABEL and not EDITION.search(t)]
     bm, amz = load("data/bookmeter.json"), load("data/amazon.json")
     KAKU = set(load("data/kakuyomu.json") or [])  # カクヨム発の書籍のISBN
+    WEB = set(load("data/web.json") or [])  # ハーメルン・ノクターンなど、手で追加するウェブ発のISBN
     nr = load("data/narou.json") or {"isbn": [], "title": []}
     NAROU = set(nr["isbn"])  # 小説家になろう発の書籍のISBN
     NAROU_T = {}  # ISBN のない書報は、発売月と書名で照らす
@@ -242,7 +243,7 @@ def main():
         out_books.append({
             "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
             "asin": r.get("asin") or a.get("asin") or isbn10(b["isbn"]),  # 読書メーターの番号（紙の本）を優先
-            "v": v, "sh": False, "kk": b["isbn"] in KAKU, "nr": is_narou(b), "ak": dkey(b["author"]),
+            "v": v, "sh": False, "kk": b["isbn"] in KAKU, "nr": is_narou(b), "web": b["isbn"] in KAKU or b["isbn"] in WEB or is_narou(b), "ak": dkey(b["author"]),
             "db": v == 1 and not b["reissue"] and b["label"] in HLAB and CAT.get(b["label"]) != "ティーンズラブ" and first.get(dkey(b["author"])) == b["date"][:7], "s": s["id"], "aw": " ".join(([b["note"]] if b["note"].startswith("[") else []) + lnaw.get(b["isbn"], [])),
             "new": v == 1 and not b["reissue"],
             "ar": a.get("rating"), "ac": a.get("count"), "br": r.get("reg"), "bv": r.get("rev"), "bp": r.get("pct"), "bid": r.get("id"), "bam": r.get("asin"),
@@ -300,7 +301,7 @@ def main():
     targets = [b["isbn"] for b in out_books if b["isbn"] and (b["d"][:7] in RECENT or b["isbn"] not in amz or b["isbn"] not in bm)]
     json.dump(targets, open(ROOT / "docs/targets.json", "w"))
     print("取り直す月", RECENT, "評価を取りに行く本", len(targets), "（うち直近3か月", sum(1 for b in out_books if b["d"][:7] in RECENT), "）")
-    print("本", len(out_books), "シリーズ", len(out_series), "新シリーズ", sum(b["new"] for b in out_books), "デビュー作", sum(b["db"] for b in out_books), "なろう発", sum(b["nr"] for b in out_books), "カクヨム発", sum(b["kk"] for b in out_books))
+    print("本", len(out_books), "シリーズ", len(out_series), "新シリーズ", sum(b["new"] for b in out_books), "デビュー作", sum(b["db"] for b in out_books), "なろう発", sum(b["nr"] for b in out_books), "カクヨム発", sum(b["kk"] for b in out_books), "ウェブ発", sum(b["web"] for b in out_books))
 
 if __name__ == "__main__":
     main()
