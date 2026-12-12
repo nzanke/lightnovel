@@ -200,27 +200,33 @@ def main():
             if rnd and nfkc(f"第{rnd.group(1)}回{rnd.group(2)}").lower() in have: continue
             lnaw.setdefault(b["isbn"], []).append("[" + wa["award"] + "]"); wiki_hit += 1
     print("Wikipedia の受賞作で補った本", wiki_hit)
-    # HJ小説大賞（ファイアCROSS・ノベルアップ＋の発表を手で写したもの）。応募時の書名は刊行時と違うことが多いので、
-    # HJ のレーベルの1巻目で、著者か書名の頭が合う本に付ける
-    brk = lambda x: re.sub(r"[「」『』\s]", "", nfkc(x)).lower()
-    hj_hit = 0
-    HJ = load("data/hj_awards.json") or []
+    # レーベルの新人賞（発表ページを手で写したもの）。応募時の書名は刊行時と違うことが多いので、
+    # そのレーベルの1巻目で、著者か書名の頭が合う本に付ける
     tmatch = lambda wa, bk: any(len(k) >= 6 and (bk.startswith(k) or k.startswith(bk)) for k in {tkey(t) for t in wa["titles"]} - {""})
-    rkey = lambda x: (re.search(r"(第\d+回HJ小説大賞|HJ小説大賞\d{4})(前期|中期|後期)", nfkc(x)) or [None])[0]
-    for b in firsts:
-        if "HJ" not in b["label"]: continue
-        bk = tkey(b["title"])
-        cand = [wa for wa in HJ if int(b["date"][:4]) >= wa["year"]]
-        hit = [wa for wa in cand if tmatch(wa, bk)]  # 書名が合うものを優先。合わなければ著者で合わせる（著者に受賞が1つだけのとき）
-        if not hit:
-            hit = [wa for wa in cand if akey(b["author"]) in {akey(a) for a in wa["author"]}]
-            if len(hit) != 1: continue
-        have = nfkc(b["note"] + " ".join(lnaw.get(b["isbn"], [])))
-        for wa in hit[:1]:
-            k = rkey(wa["award"])
-            if k and k in have: continue  # ラノベの杜に同じ回・期の書き込みがあれば重ねない
-            lnaw.setdefault(b["isbn"], []).append("[" + wa["award"] + "]"); hj_hit += 1
-    print("HJ小説大賞で補った本", hj_hit)
+    anorm = lambda x: re.sub(r"\s", "", nfkc(x)).replace("＜", "〈").replace("＞", "〉").lower()
+    def rkey(x):
+        x = anorm(x)
+        m = re.search(r"(第\d+回HJ小説大賞|HJ小説大賞\d{4})(前期|中期|後期)", x) or re.search(r"第\d+回[^〈\[]+", x)
+        return m[0] if m else None
+    for name, path, label_ok in [("HJ小説大賞", "data/hj_awards.json", lambda l: "HJ" in l),
+                                 ("講談社ラノベ文庫新人賞", "data/kodansha_awards.json", lambda l: l == "講談社ラノベ文庫"),
+                                 ("集英社ライトノベル新人賞", "data/shueisha_awards.json", lambda l: l == "ダッシュエックス文庫")]:
+        hit_n = 0
+        awards_src = load(path) or []
+        for b in firsts:
+            if not label_ok(b["label"]): continue
+            bk = tkey(b["title"])
+            cand = [wa for wa in awards_src if int(b["date"][:4]) >= wa["year"]]
+            hit = [wa for wa in cand if tmatch(wa, bk)]  # 書名が合うものを優先。合わなければ著者で合わせる（著者に受賞が1つだけのとき）
+            if not hit:
+                hit = [wa for wa in cand if akey(b["author"]) in {akey(a) for a in wa["author"]}]
+                if len(hit) != 1: continue
+            have = anorm(b["note"] + " ".join(lnaw.get(b["isbn"], [])))
+            for wa in hit[:1]:
+                k = rkey(wa["award"])
+                if k and k in have: continue  # ラノベの杜に同じ回の書き込みがあれば重ねない
+                lnaw.setdefault(b["isbn"], []).append("[" + wa["award"] + "]"); hit_n += 1
+        print(name + "で補った本", hit_n)
     if unmatched: print("アワードの照合で見つからない本", len(unmatched), unmatched[:10])
     # 新人のデビュー作：その著者が1975年以降の記録で初めて出てくる月の本（新装版などは除く）
     # 1975〜2024年の記録にないレーベル（TLなど、2026年に取り込みを広げた分）は判定しない
@@ -281,7 +287,7 @@ def main():
         for x in ([r["note"]] if r.get("note", "").startswith("[") else []) + lnaw.get(r.get("isbn", ""), []):
             x = x.strip("[]")
             if x not in a["aw"]: a["aw"].append(x)
-    for src in (load("data/prizes.json") or [], load("data/wiki_awards.json") or [], load("data/hj_awards.json") or []):
+    for src in (load("data/prizes.json") or [], load("data/wiki_awards.json") or [], load("data/hj_awards.json") or [], load("data/kodansha_awards.json") or [], load("data/shueisha_awards.json") or []):
         for pz in src:
             names = [pz["author"]] if isinstance(pz["author"], str) else pz["author"]
             titles = [pz["title"]] if "title" in pz else pz["titles"][:1]
