@@ -451,3 +451,7 @@ a.nl:hover{text-decoration-color:currentColor}
   col.c-bv{width:0!important;visibility:collapse}
   th[data-k="bv"],.g td.bv{visibility:collapse}
 }
+@media (max-width:520px){
+  .c-a{width:58px}
+  .g td.g-a{font-size:10px;letter-spacing:0}
+}
