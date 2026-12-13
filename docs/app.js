@@ -134,7 +134,7 @@ function render() {
   });
   const lo = IDX.months[IDX.months.length - 1], hi = IDX.months[0];
   $("prev").disabled = !period || period.from <= lo; $("next").disabled = !period || period.to >= hi;
-  $("dday").innerHTML = `<i class="dstat">刊行 <b>${D.books.length}</b>冊・新シリーズ <b>${D.books.filter(b => b.new).length}</b>作</i>`;
+
   const all = D.books;
   let xs = all;
   if (view === "new") xs = xs.filter(b => b.new);
@@ -159,8 +159,9 @@ function render() {
   document.querySelector(".gwrap").hidden = showImg; $("gal").hidden = !showImg;
   if (showImg) { $("gal").innerHTML = xs.map((b, n) => card(b, n + 1)).join("") || '<p class="empty">該当する本がありません</p>'; }
   else $("list").innerHTML = xs.map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="11" class="empty">該当する本がありません</td></tr>`;
+  $("dday").innerHTML = `<i class="dstat">刊行 <b>${D.books.length}</b>冊・新シリーズ <b>${D.books.filter(b => b.new).length}</b>作・現在 <b>${xs.length}</b>冊を表示</i>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
-  $("count").textContent = `${xs.length}冊を表示（この期間の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
+  $("count").textContent = `この期間の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊　更新 ${D.updated}`;
 }
 let heatTable = {};
 function mkHeat(all) {
