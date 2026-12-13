@@ -34,7 +34,9 @@ function perLabel() {
   const {from, to} = period;
   if (from === to) return ymLabel(from);
   if (from.slice(5) === "01" && to.slice(5) === "12" && from.slice(0, 4) === to.slice(0, 4)) return `${from.slice(0, 4)}年`;
-  return `${ymLabel(from)}〜${from.slice(0, 4) === to.slice(0, 4) ? +to.slice(5) + "月" : ymLabel(to)}`;
+  return from.slice(0, 4) === to.slice(0, 4)
+    ? `${from.slice(2, 4)}年${+from.slice(5)}〜${+to.slice(5)}月`
+    : `${from.slice(2, 4)}年${+from.slice(5)}月〜${to.slice(2, 4)}年${+to.slice(5)}月`;
 }
 async function setPeriod(from, to) {
   if (from > to) [from, to] = [to, from];
