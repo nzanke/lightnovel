@@ -165,13 +165,25 @@ function render() {
   $("ibtn").classList.toggle("act", showImg); $("ibtn").setAttribute("aria-pressed", showImg);
   document.body.classList.toggle("noimg", !showImg);
   document.querySelector(".gwrap").hidden = showImg; $("gal").hidden = !showImg;
-  if (showImg) { $("gal").innerHTML = xs.map((b, n) => card(b, n + 1)).join("") || '<p class="empty">該当する本がありません</p>'; }
-  else $("list").innerHTML = xs.map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="11" class="empty">該当する本がありません</td></tr>`;
+  curXs = xs; curMaxPt = maxPt; shown = 0;
+  $("list").innerHTML = ""; $("gal").innerHTML = "";
+  if (!xs.length) { const e = '<p class="empty">該当する本がありません</p>';
+    if (showImg) $("gal").innerHTML = e; else $("list").innerHTML = `<tr><td colspan="11" class="empty">該当する本がありません</td></tr>`; }
+  drawMore();
   $("dday").innerHTML = `<i class="dstat">刊行 <b>${D.books.length}</b>冊・新シリーズ <b>${D.books.filter(b => b.new).length}</b>作・現在 <b>${xs.length}</b>冊を表示</i>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
   $("count").textContent = `この期間の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊　更新 ${D.updated}`;
 }
-let heatTable = {};
+let heatTable = {}, curXs = [], curMaxPt = 1, shown = 0;
+function drawMore() {
+  const next = curXs.slice(shown, shown + 100);
+  if (!next.length) { $("more").textContent = ""; return; }
+  const html = next.map((b, i) => showImg ? card(b, shown + i + 1) : row(b, shown + i + 1, curMaxPt)).join("");
+  (showImg ? $("gal") : $("list")).insertAdjacentHTML("beforeend", html);
+  shown += next.length;
+  $("more").textContent = shown < curXs.length ? `残り${curXs.length - shown}冊（スクロールで表示）` : "";
+}
+new IntersectionObserver(es => { if (es[0].isIntersecting) drawMore(); }, {rootMargin: "600px"}).observe($("more"));
 function mkHeat(all) {
   const h = {};
   for (const k of ["score", "ac", "br"]) {
