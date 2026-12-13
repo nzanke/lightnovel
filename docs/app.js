@@ -128,7 +128,13 @@ function cmp(a, b) {
   const d = typeof x === "string" ? x.localeCompare(y, "ja") : x - y;
   return d * sortDir || ((b.score || 0) - (a.score || 0));
 }
+let wasMobile = matchMedia("(max-width:520px)").matches;
+addEventListener("resize", () => { const m = matchMedia("(max-width:520px)").matches; if (m !== wasMobile) { wasMobile = m; if (D) render(); } });
 function render() {
+  const mobile = matchMedia("(max-width:520px)").matches;
+  document.querySelector('th[data-k="bv"]').style.display = mobile ? "none" : "";
+  document.querySelector("col.c-bv").style.display = mobile ? "none" : "";
+  $("bmhead").colSpan = mobile ? 1 : 2;
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.v === view));
   document.querySelectorAll("th.so").forEach(th => {
     const on = th.dataset.k === sortKey; th.classList.toggle("on", on);
@@ -185,7 +191,8 @@ function row(b, n, maxPt) {
   const vol = b.new ? '<td class="g-v nw" title="新シリーズ">新</td>' : b.sh ? '<td class="g-v" title="短編集">短</td>' : `<td class="g-v">${b.v ?? "—"}</td>`;
   const ha = heat("ac", b.ac), hb = heat("br", b.br), hp = heat("score", b.score);
   const amz = b.ac != null ? `<td class="g-c${ha && ha < 3 ? " h" + ha : ""}">${lk(AMZ(b), fmt(b.ac))}</td><td class="g-s">${lk(AMZ(b), b.ar != null ? b.ar.toFixed(1) : "—")}</td>` : `<td class="g-c na">—</td><td class="g-s na">—</td>`;
-  const bmt = b.br != null ? `<td class="g-c bv">${lk(BM(b), fmt(b.bv ?? 0))}</td><td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${lk(BM(b), fmt(b.br))}</td>` : `<td class="g-c bv na">—</td><td class="g-c na">—</td>`;
+  const bv = matchMedia("(max-width:520px)").matches ? "" : (b.br != null ? `<td class="g-c bv">${lk(BM(b), fmt(b.bv ?? 0))}</td>` : '<td class="g-c bv na">—</td>');
+  const bmt = bv + (b.br != null ? `<td class="g-c${hb && hb < 3 ? " h" + hb : ""}">${lk(BM(b), fmt(b.br))}</td>` : '<td class="g-c na">—</td>');
   return `<tr><td class="g-n">${rk}</td>
   <td class="g-t" onclick="openSeries('${esc(b.s)}')"><div class="row">${ic}${cover(b)}<b>${esc(b.t)}</b></div></td>${vol}<td class="g-a" title="${esc(b.a)}" onclick="openAuthor('${esc(b.ak)}')">${esc(b.a.split(/[\s　]+(原作|原案|キャラクター原案)/)[0])}</td>
   ${amz}${bmt}<td class="g-p"><span class="pt${hp ? " h" + hp : ""}">${b.score || "—"}</span></td><td class="g-f"><span class="lg">${b.f === "文" ? "文庫" : "単行本"}</span><span class="sh">${b.f}</span></td><td class="g-g"><span class="lg">${gen(b)}</span><span class="sh">${gen(b)[0]}</span></td></tr>`;
