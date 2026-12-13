@@ -1,4 +1,5 @@
 let D, view = "rank", sortKey = "score", sortDir = -1;
+let period = null, perMode = "month", perYear = null;
 let showImg = false;
 try { showImg = localStorage.getItem("ln-img") === "1"; } catch (e) {}
 const $ = (id) => document.getElementById(id);
@@ -17,22 +18,35 @@ document.addEventListener("load", (e) => { const t = e.target; if (t.classList &
 let IDX;
 fetch("data/index.json?v=" + Date.now()).then(r => r.json()).then(idx => {
   IDX = idx;
-  $("month").innerHTML = idx.months.map(m => `<option value="${m}">${m.replace("-", "年")}月</option>`).join("");
+  perYear = +idx.months[0].slice(0, 4);
   // 最初は一般（文庫・単行本）を外した状態
   $("cats").innerHTML = idx.cats.map(c => `<button class="cat${c.startsWith("一般") ? "" : " on"}" data-c="${c}">${c}</button>`).join("");
   document.querySelectorAll("#cats .cat").forEach(b => b.onclick = () => { b.classList.toggle("on"); render(); });
   view = (location.hash || "#rank").slice(1);
   if (!["rank", "new", "early", "debut"].includes(view)) view = "rank";
-  loadMonth(idx.months[0]);
+  setPeriod(idx.months[0], idx.months[0]);
 });
 const monthCache = {};
-async function loadMonth(m) {
-  $("month").value = m;
-  if (!monthCache[m]) {
-    $("list").innerHTML = '<tr><td colspan="11" class="empty">読み込み中…</td></tr>';
-    monthCache[m] = await (await fetch(`data/${m}.json?v=` + encodeURIComponent(IDX.updated))).json();
-  }
-  D = {...monthCache[m], cats: IDX.cats, updated: IDX.updated};
+const ymAdd = (m, k) => { let [y, mo] = m.split("-").map(Number); mo += k; y += Math.floor((mo - 1) / 12); mo = (mo - 1) % 12 + 1; return `${y}-${String(mo).padStart(2, "0")}`; };
+const ymLabel = (m) => `${m.slice(0, 4)}年${+m.slice(5)}月`;
+function perLabel() {
+  if (!period) return "期間";
+  const {from, to} = period;
+  if (from === to) return ymLabel(from);
+  if (from.slice(5) === "01" && to.slice(5) === "12" && from.slice(0, 4) === to.slice(0, 4)) return `${from.slice(0, 4)}年`;
+  return `${ymLabel(from)}〜${from.slice(0, 4) === to.slice(0, 4) ? +to.slice(5) + "月" : ymLabel(to)}`;
+}
+async function setPeriod(from, to) {
+  if (from > to) [from, to] = [to, from];
+  period = {from, to};
+  $("perlabel").textContent = perLabel();
+  const months = IDX.months.filter(m => m >= from && m <= to);
+  const need = months.filter(m => !monthCache[m]);
+  if (need.length) $("list").innerHTML = '<tr><td colspan="11" class="empty">読み込み中…</td></tr>';
+  await Promise.all(need.map(async m => monthCache[m] = await (await fetch(`data/${m}.json?v=` + encodeURIComponent(IDX.updated))).json()));
+  const books = [], series = {};
+  for (const m of months) { books.push(...monthCache[m].books); Object.assign(series, monthCache[m].series); }
+  D = {books, series, cats: IDX.cats, updated: IDX.updated};
   // レーベルの選択肢はその月の本から作る（選んでいたレーベルは残す）
   const keep = $("label").value;
   const labels = Object.entries(D.books.reduce((a, b) => (a[b.l] = (a[b.l] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]);
@@ -52,13 +66,51 @@ document.querySelectorAll("th.so").forEach(th => {
   };
 });
 ["label", "award", "newonly", "noweb"].forEach(id => $(id).onchange = render);
-$("month").onchange = () => loadMonth($("month").value);
+
 $("q").oninput = render;
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
 $("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.toggle("on", !b.dataset.c.startsWith("一般"))); $("award").checked = $("newonly").checked = $("noweb").checked = false; render(); };
-$("prev").onclick = () => stepMonth(1); $("next").onclick = () => stepMonth(-1);
-function stepMonth(d) { const s = $("month"); const i = s.selectedIndex + d; if (i >= 0 && i < s.options.length) loadMonth(s.options[i].value); }
+$("prev").onclick = () => stepPeriod(-1); $("next").onclick = () => stepPeriod(1);
+function stepPeriod(d) {
+  if (!period) return;
+  const len = (period.to.slice(0, 4) - period.from.slice(0, 4)) * 12 + (period.to.slice(5) - period.from.slice(5)) + 1;
+  const from = ymAdd(period.from, d * len), to = ymAdd(period.to, d * len);
+  const lo = IDX.months[IDX.months.length - 1], hi = IDX.months[0];
+  if (to < lo || from > hi) return;
+  setPeriod(from < lo ? lo : from, to > hi ? hi : to);
+}
+// ── 期間パネル ──
+$("pbtn2").onclick = (e) => { e.stopPropagation(); const p = $("perpanel"); p.hidden = !p.hidden; $("pbtn2").setAttribute("aria-expanded", !p.hidden); if (!p.hidden) drawPerPanel(); };
+document.addEventListener("click", (e) => { if (!$("perpanel").hidden && !e.target.closest(".dctl")) { $("perpanel").hidden = true; $("pbtn2").setAttribute("aria-expanded", "false"); } });
+document.querySelectorAll(".perseg button").forEach(b => b.onclick = () => { perMode = b.dataset.mode; drawPerPanel(); });
+function closePer() { $("perpanel").hidden = true; $("pbtn2").setAttribute("aria-expanded", "false"); }
+function drawPerPanel() {
+  document.querySelectorAll(".perseg button").forEach(b => b.classList.toggle("on", b.dataset.mode === perMode));
+  const hi = IDX.months[0], lo = IDX.months[IDX.months.length - 1], y = +hi.slice(0, 4);
+  const presets = [["最新月", hi, hi], ["直近3か月", ymAdd(hi, -2), hi], ["直近6か月", ymAdd(hi, -5), hi], ["今年", `${y}-01`, hi], ["昨年", `${y - 1}-01`, `${y - 1}-12`], ["全期間", lo, hi]];
+  $("perpresets").innerHTML = presets.map(([n, f, t], i) => `<button data-i="${i}" class="${period && period.from === f && period.to === t ? "on" : ""}">${n}</button>`).join("");
+  $("perpresets").querySelectorAll("button").forEach(b => b.onclick = () => { const [, f, t] = presets[b.dataset.i]; closePer(); setPeriod(f < lo ? lo : f, t > hi ? hi : t); });
+  const body = $("perbody");
+  if (perMode === "month") {
+    const years = [...new Set(IDX.months.map(m => +m.slice(0, 4)))];
+    body.innerHTML = `<div class="peryear"><button id="pyPrev" ${perYear <= Math.min(...years) ? "disabled" : ""}>‹</button><b>${perYear}年</b><button id="pyNext" ${perYear >= Math.max(...years) ? "disabled" : ""}>›</button></div>
+      <div class="permonths">${Array.from({length: 12}, (_, i) => { const m = `${perYear}-${String(i + 1).padStart(2, "0")}`; const ok = IDX.months.includes(m);
+        return `<button data-m="${m}" ${ok ? "" : "disabled"} class="${period && period.from === m && period.to === m ? "on" : ""}">${i + 1}月</button>`; }).join("")}</div>`;
+    $("pyPrev").onclick = () => { perYear--; drawPerPanel(); };
+    $("pyNext").onclick = () => { perYear++; drawPerPanel(); };
+    body.querySelectorAll(".permonths button").forEach(b => b.onclick = () => { closePer(); setPeriod(b.dataset.m, b.dataset.m); });
+  } else if (perMode === "year") {
+    const years = [...new Set(IDX.months.map(m => +m.slice(0, 4)))];
+    body.innerHTML = `<div class="peryears">${years.map(yy => `<button data-y="${yy}" class="${period && period.from === `${yy}-01` && period.to === `${yy}-12` ? "on" : ""}">${yy}年</button>`).join("")}</div>`;
+    body.querySelectorAll("button").forEach(b => b.onclick = () => { const yy = b.dataset.y; closePer(); setPeriod(`${yy}-01` < lo ? lo : `${yy}-01`, `${yy}-12` > hi ? hi : `${yy}-12`); });
+  } else {
+    const opts = (sel) => IDX.months.map(m => `<option value="${m}" ${m === sel ? "selected" : ""}>${ymLabel(m)}</option>`).join("");
+    body.innerHTML = `<div class="perrange"><select id="perFrom">${opts(period.from)}</select><span>〜</span><select id="perTo">${opts(period.to)}</select></div>
+      <button id="perApply" class="perapply">この期間で表示</button>`;
+    $("perApply").onclick = () => { closePer(); setPeriod($("perFrom").value, $("perTo").value); };
+  }
+}
 $("close").onclick = () => $("series").close();
 $("series").onclick = (e) => { if (e.target === $("series")) $("series").close(); };
 
@@ -80,11 +132,10 @@ function render() {
     const on = th.dataset.k === sortKey; th.classList.toggle("on", on);
     th.querySelector(".sic").textContent = on ? (sortDir < 0 ? "↓" : "↑") : "⇅";
   });
-  const m = $("month").value, si = $("month").selectedIndex;
-  $("prev").disabled = si >= $("month").options.length - 1; $("next").disabled = si <= 0;
-  const [y, mo] = m.split("-");
-  $("dday").innerHTML = `<i class="dstat">刊行 <b>${D.books.filter(b => b.d.startsWith(m)).length}</b>冊・新シリーズ <b>${D.books.filter(b => b.d.startsWith(m) && b.new).length}</b>作</i>`;
-  const all = D.books.filter(b => b.d.startsWith(m));
+  const lo = IDX.months[IDX.months.length - 1], hi = IDX.months[0];
+  $("prev").disabled = !period || period.from <= lo; $("next").disabled = !period || period.to >= hi;
+  $("dday").innerHTML = `<i class="dstat">刊行 <b>${D.books.length}</b>冊・新シリーズ <b>${D.books.filter(b => b.new).length}</b>作</i>`;
+  const all = D.books;
   let xs = all;
   if (view === "new") xs = xs.filter(b => b.new);
   if (view === "debut") xs = xs.filter(b => b.db);
@@ -109,7 +160,7 @@ function render() {
   if (showImg) { $("gal").innerHTML = xs.map((b, n) => card(b, n + 1)).join("") || '<p class="empty">該当する本がありません</p>'; }
   else $("list").innerHTML = xs.map((b, n) => row(b, n + 1, maxPt)).join("") || `<tr><td colspan="11" class="empty">該当する本がありません</td></tr>`;
   const rated = all.filter(b => b.ac != null).length, bm = all.filter(b => b.br != null).length;
-  $("count").textContent = `${xs.length}冊を表示（この月の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
+  $("count").textContent = `${xs.length}冊を表示（この期間の評価取得：Amazon ${rated}冊・読書メーター ${bm}冊／${all.length}冊）　更新 ${D.updated}`;
 }
 let heatTable = {};
 function mkHeat(all) {
