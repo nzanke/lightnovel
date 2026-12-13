@@ -438,3 +438,8 @@ a.nl:hover{text-decoration-color:currentColor}
   .g td.g-v{font-size:9px}
   .g td.g-p span.pt{font-size:9px}
 }
+@media (max-width:520px){
+  .c-p{width:36px}
+  .g td.g-p{padding:3px 2px}
+  .g td.g-p span.pt{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;height:18px;padding:0 1px;font-size:9px;white-space:nowrap;letter-spacing:-.02em}
+}
