@@ -447,3 +447,7 @@ a.nl:hover{text-decoration-color:currentColor}
   th[data-k="bv"],.g td.bv{display:table-cell;width:0;min-width:0;max-width:0;padding:0;border:0;font-size:0;line-height:0;overflow:hidden;white-space:nowrap}
   th[data-k="bv"] *,.g td.bv *{display:none}
 }
+@media (max-width:520px){
+  col.c-bv{width:0!important;visibility:collapse}
+  th[data-k="bv"],.g td.bv{visibility:collapse}
+}
