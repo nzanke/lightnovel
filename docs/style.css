@@ -443,3 +443,7 @@ a.nl:hover{text-decoration-color:currentColor}
   .g td.g-p{padding:3px 2px}
   .g td.g-p span.pt{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;height:18px;padding:0 1px;font-size:9px;white-space:nowrap;letter-spacing:-.02em}
 }
+@media (max-width:520px){
+  th[data-k="bv"],.g td.bv{display:table-cell;width:0;min-width:0;max-width:0;padding:0;border:0;font-size:0;line-height:0;overflow:hidden;white-space:nowrap}
+  th[data-k="bv"] *,.g td.bv *{display:none}
+}
