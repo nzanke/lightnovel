@@ -427,3 +427,14 @@ a.nl:hover{text-decoration-color:currentColor}
   .perseg button,.perpresets button,.permonths button,.peryears button,.perapply{width:auto;height:auto}
   .peryear button{width:32px;height:32px}
 }
+/* スマホ：読書メーターの感想数を省き、著者5文字分を確保、残りはタイトルへ */
+@media (max-width:520px){
+  .c-bv{width:0}
+  th[data-k="bv"],.g td.bv{display:none}
+  .c-a{width:54px}
+  .g td.g-a{font-size:10px;padding-left:2px;padding-right:2px}
+  .g td.g-t .row b{font-size:10px}
+  .g td.g-c,.g td.g-s{font-size:9px}
+  .g td.g-v{font-size:9px}
+  .g td.g-p span.pt{font-size:9px}
+}
