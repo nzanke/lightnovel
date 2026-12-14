@@ -471,3 +471,13 @@ body.wrapt .g td.g-t{white-space:normal}
 body.wrapt .g td.g-t .row b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 body.wrapt .gtx b{-webkit-line-clamp:unset;display:block}
 #wbtn.act{background:var(--fg);border-color:var(--fg);color:var(--card);font-weight:700}
+
+/* 「表示方法」ボタンと選択肢の窓 */
+.vwrap{position:relative;display:inline-block}
+#vbtn.act{background:var(--fg);border-color:var(--fg);color:var(--card);font-weight:700}
+.vpanel{position:absolute;top:calc(100% + 8px);right:0;z-index:30;min-width:180px;padding:8px;display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.vpanel[hidden]{display:none}
+.vpanel .vopt,.vpanel #ibtn.act,.vpanel #wbtn.act{display:flex;align-items:center;gap:8px;width:100%;height:auto;padding:8px 12px;border:0;border-radius:var(--r-sm);background:none;color:var(--fg);font:14px/1.5 var(--disp);text-align:left;white-space:nowrap;cursor:pointer}
+.vpanel .vopt::before{content:"";flex:0 0 auto;width:16px;height:16px;border:1px solid var(--line-strong);border-radius:2px;background:var(--card)}
+.vpanel .vopt.act::before{background:var(--fg);border-color:var(--fg);box-shadow:inset 0 0 0 3px var(--card)}
+.vpanel .vopt:hover{background:var(--hover)}

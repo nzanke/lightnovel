@@ -72,7 +72,14 @@ document.querySelectorAll("th.so").forEach(th => {
 
 $("q").oninput = render;
 // タイトルを折り返して全部見せるか（表・画像表示とも）。ページを開き直しても覚えておく
-function applyWrap() { document.body.classList.toggle("wrapt", wrapT); $("wbtn").classList.toggle("act", wrapT); $("wbtn").setAttribute("aria-pressed", wrapT); }
+function applyWrap() { document.body.classList.toggle("wrapt", wrapT); $("wbtn").classList.toggle("act", wrapT); $("wbtn").setAttribute("aria-pressed", wrapT); markV(); }
+// 「表示方法」ボタン：押すと選択肢の窓を開く。どちらかがオンのときはボタンを黒くする
+function markV() { $("vbtn").classList.toggle("act", showImg || wrapT); }
+function closeV() { $("vpanel").hidden = true; $("vbtn").setAttribute("aria-expanded", "false"); }
+$("vbtn").onclick = e => { e.stopPropagation(); const open = $("vpanel").hidden; $("vpanel").hidden = !open; $("vbtn").setAttribute("aria-expanded", open); };
+$("vpanel").onclick = e => e.stopPropagation();
+document.addEventListener("click", closeV);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeV(); });
 $("wbtn").onclick = () => { wrapT = !wrapT; try { localStorage.setItem("ln-wrap", wrapT ? "1" : "0"); } catch (e) {} applyWrap(); };
 applyWrap();
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
@@ -167,7 +174,7 @@ function render() {
   xs = [...xs].sort(cmp);
   const maxPt = Math.max(1, ...xs.map(b => b.score || 0));
   heatTable = mkHeat(all);
-  $("ibtn").classList.toggle("act", showImg); $("ibtn").setAttribute("aria-pressed", showImg);
+  $("ibtn").classList.toggle("act", showImg); $("ibtn").setAttribute("aria-pressed", showImg); markV();
   document.body.classList.toggle("noimg", !showImg);
   document.querySelector(".gwrap").hidden = showImg; $("gal").hidden = !showImg;
   curXs = xs; curMaxPt = maxPt; shown = 0;
