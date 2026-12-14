@@ -456,3 +456,12 @@ a.nl:hover{text-decoration-color:currentColor}
   .g td.g-a{font-size:10px;letter-spacing:0}
 }
 .more{padding:16px 0;text-align:center;color:var(--muted);font-size:12px}
+/* PC：期間ボタンが古い .dctl button{width:40px} に縮められて折れていたのを直す。角は他のボタンと同じ四角 */
+.dctl .perbtn{width:auto;flex:0 0 auto;white-space:nowrap;border-radius:var(--r-sm)}
+.dctl .darrow{flex:0 0 auto;border-radius:var(--r-sm)}
+/* PC：期間パネルの中のボタンも .dctl button{width:40px;角丸} が効いて崩れていたので戻す */
+.dctl .perpanel button{width:auto;height:auto;white-space:nowrap}
+.dctl .perpanel .perapply{width:100%;height:40px}
+.perpanel,.perseg,.perseg button,.perpresets button,.permonths button,.peryears button,.perrange select,.perapply,.dctl .perpanel button{border-radius:var(--r-sm)}
+.dctl .perpanel .peryear button{width:32px;height:32px}
+.dctl .perpanel .perapply{background:var(--accent);color:#fff;border:0;font:700 14px var(--disp)}
