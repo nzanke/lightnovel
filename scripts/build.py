@@ -297,7 +297,7 @@ def main():
                 if k in au:
                     have = nfkc(" ".join(au[k]["aw"])).lower()
                     rnd = re.match(r"第(\d+)回(.+?)〈", pz["award"])
-                    if not (rnd and nfkc(f"第{rnd.group(1)}回{rnd.group(2)}").lower() in have):
+                    if not ((rnd and nfkc(f"第{rnd.group(1)}回{rnd.group(2)}").lower() in have) or nfkc(pz["award"]).lower() in have):
                         au[k]["aw"].append(pz["award"] + (f"『{titles[0]}』" if titles else ""))
                     break
     out_au = {k: {"n": a["n"], "aw": a["aw"], "s": sorted(a["s"].values(), key=lambda e: e[2])} for k, a in au.items()}
