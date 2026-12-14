@@ -465,3 +465,9 @@ a.nl:hover{text-decoration-color:currentColor}
 .perpanel,.perseg,.perseg button,.perpresets button,.permonths button,.peryears button,.perrange select,.perapply,.dctl .perpanel button{border-radius:var(--r-sm)}
 .dctl .perpanel .peryear button{width:32px;height:32px}
 .dctl .perpanel .perapply{background:var(--accent);color:#fff;border:0;font:700 14px var(--disp)}
+
+/* 「折り返し」ボタン：タイトルを省略せず折り返して全部見せる */
+body.wrapt .g td.g-t{white-space:normal}
+body.wrapt .g td.g-t .row b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+body.wrapt .gtx b{-webkit-line-clamp:unset;display:block}
+#wbtn.act{background:var(--fg);border-color:var(--fg);color:var(--card);font-weight:700}

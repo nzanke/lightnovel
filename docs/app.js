@@ -1,6 +1,7 @@
 let D, view = "rank", sortKey = "score", sortDir = -1;
 let period = null, perMode = "month", perYear = null;
-let showImg = false;
+let showImg = false, wrapT = false;
+try { wrapT = localStorage.getItem("ln-wrap") === "1"; } catch (e) {}
 try { showImg = localStorage.getItem("ln-img") === "1"; } catch (e) {}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -70,6 +71,10 @@ document.querySelectorAll("th.so").forEach(th => {
 ["label", "award", "newonly", "noweb"].forEach(id => $(id).onchange = render);
 
 $("q").oninput = render;
+// タイトルを折り返して全部見せるか（表・画像表示とも）。ページを開き直しても覚えておく
+function applyWrap() { document.body.classList.toggle("wrapt", wrapT); $("wbtn").classList.toggle("act", wrapT); $("wbtn").setAttribute("aria-pressed", wrapT); }
+$("wbtn").onclick = () => { wrapT = !wrapT; try { localStorage.setItem("ln-wrap", wrapT ? "1" : "0"); } catch (e) {} applyWrap(); };
+applyWrap();
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
 $("freset").onclick = () => { $("q").value = ""; $("label").value = ""; document.querySelectorAll("#cats .cat").forEach(b => b.classList.toggle("on", !b.dataset.c.startsWith("一般"))); $("award").checked = $("newonly").checked = $("noweb").checked = false; render(); };
