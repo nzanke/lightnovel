@@ -1,7 +1,7 @@
 name: サイトのデータを作り直す
 on:
   push:
-    paths: ["data/amazon.json", "data/bookmeter.json", "data/books.json", "data/ln_award.json", "scripts/build.py", "scripts/categories.json", "scripts/series_stopwords.json"]
+    paths: ["data/amazon.json", "data/bookmeter.json", "data/books.json", "data/ln_award.json", "scripts/build.py", "scripts/categories.json", "scripts/series_stopwords.json", "scripts/category_overrides.json", "scripts/volume_overrides.json", "data/narou.json", "data/kakuyomu.json", "data/prizes.json", "data/wiki_awards.json", "data/hj_awards.json", "data/kodansha_awards.json", "data/shueisha_awards.json", "data/awards_manual.json"]
   workflow_dispatch:
 permissions: {contents: write}
 concurrency: {group: data, cancel-in-progress: false}

@@ -240,6 +240,7 @@ def main():
         if b.get("reissue") or b.get("edition"): continue
         k = dkey(b["author"])
         if k and (k not in first or b["date"][:7] < first[k]): first[k] = b["date"][:7]
+    COVER = {k: v for k, v in (load("scripts/category_overrides.json") or {}).items() if not k.startswith("_")}  # 本ごとの分類の手直し
     out_books, used = [], {}
     for b in books:
         if b["edition"] or not any(b["date"].startswith(m) for m in MONTHS): continue  # 特装版などは数えも表示もしない
@@ -248,7 +249,7 @@ def main():
         a, r = amz.get(b["isbn"], {}), bm.get(b["isbn"], {})
         used[s["id"]] = s
         out_books.append({
-            "d": b["date"], "l": b["label"], "c": CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
+            "d": b["date"], "l": b["label"], "c": COVER.get(b["isbn"]) or CAT.get(b["label"], "その他"), "f": fmt_of(b["label"]), "t": b["title"], "a": b["author"], "i": b["illust"], "isbn": b["isbn"],
             "asin": r.get("asin") or a.get("asin") or isbn10(b["isbn"]),  # 読書メーターの番号（紙の本）を優先
             "v": v, "sh": False, "kk": b["isbn"] in KAKU, "nr": is_narou(b), "web": b["isbn"] in KAKU or b["isbn"] in WEB or is_narou(b), "ak": dkey(b["author"]),
             "db": v == 1 and not b["reissue"] and b["label"] in HLAB and CAT.get(b["label"]) != "ティーンズラブ" and first.get(dkey(b["author"])) == b["date"][:7], "s": s["id"], "aw": " ".join(([b["note"]] if b["note"].startswith("[") else []) + lnaw.get(b["isbn"], [])),
