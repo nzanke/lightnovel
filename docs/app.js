@@ -33,8 +33,8 @@ const ymLabel = (m) => `${m.slice(0, 4)}年${+m.slice(5)}月`;
 function perLabel() {
   if (!period) return "期間";
   const {from, to} = period;
-  if (from === to) return ymLabel(from);
-  if (from.slice(5) === "01" && to.slice(5) === "12" && from.slice(0, 4) === to.slice(0, 4)) return `${from.slice(0, 4)}年`;
+  if (from === to) return `${from.slice(2, 4)}年${+from.slice(5)}月`;  // 期間ボタンは幅を取らないよう年を2桁にする
+  if (from.slice(5) === "01" && to.slice(5) === "12" && from.slice(0, 4) === to.slice(0, 4)) return `${from.slice(2, 4)}年`;
   return from.slice(0, 4) === to.slice(0, 4)
     ? `${from.slice(2, 4)}年${+from.slice(5)}〜${+to.slice(5)}月`
     : `${from.slice(2, 4)}年${+from.slice(5)}月〜${to.slice(2, 4)}年${+to.slice(5)}月`;

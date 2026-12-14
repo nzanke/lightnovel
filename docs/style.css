@@ -481,3 +481,9 @@ body.wrapt .gtx b{-webkit-line-clamp:unset;display:block}
 .vpanel .vopt::before{content:"";flex:0 0 auto;width:16px;height:16px;border:1px solid var(--line-strong);border-radius:2px;background:var(--card)}
 .vpanel .vopt.act::before{background:var(--fg);border-color:var(--fg);box-shadow:inset 0 0 0 3px var(--card)}
 .vpanel .vopt:hover{background:var(--hover)}
+/* スマホ：期間ボタンの行と「表示方法」「絞り込み」を1行に収める（360px幅で4pxはみ出していた） */
+@media (max-width:420px){
+  .dbar{column-gap:6px}
+  .dctl .perbtn{padding-left:8px;padding-right:8px;gap:6px}
+  .dbtn .pbtn,#vbtn{padding-left:8px;padding-right:8px}
+}
