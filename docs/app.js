@@ -1,7 +1,8 @@
 let D, view = "rank", sortKey = "score", sortDir = -1;
 let period = null, perMode = "month", perYear = null;
 let showImg = false, wrapT = false;
-try { wrapT = localStorage.getItem("ln-wrap") === "1"; } catch (e) {}
+wrapT = true;  // タイトル全表示を標準にする（オフにした人だけオフのまま）
+try { wrapT = localStorage.getItem("ln-wrap2") !== "0"; } catch (e) {}
 try { showImg = localStorage.getItem("ln-img") === "1"; } catch (e) {}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -74,13 +75,13 @@ $("q").oninput = render;
 // タイトルを折り返して全部見せるか（表・画像表示とも）。ページを開き直しても覚えておく
 function applyWrap() { document.body.classList.toggle("wrapt", wrapT); $("wbtn").classList.toggle("act", wrapT); $("wbtn").setAttribute("aria-pressed", wrapT); markV(); }
 // 「表示方法」ボタン：押すと選択肢の窓を開く。どちらかがオンのときはボタンを黒くする
-function markV() { $("vbtn").classList.toggle("act", showImg || wrapT); }
+function markV() { $("vbtn").classList.toggle("act", showImg || !wrapT); }  // 標準（全表示オン・ギャラリーオフ）から変えたときだけ黒くする
 function closeV() { $("vpanel").hidden = true; $("vbtn").setAttribute("aria-expanded", "false"); }
 $("vbtn").onclick = e => { e.stopPropagation(); const open = $("vpanel").hidden; $("vpanel").hidden = !open; $("vbtn").setAttribute("aria-expanded", open); };
 $("vpanel").onclick = e => e.stopPropagation();
 document.addEventListener("click", closeV);
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeV(); });
-$("wbtn").onclick = () => { wrapT = !wrapT; try { localStorage.setItem("ln-wrap", wrapT ? "1" : "0"); } catch (e) {} applyWrap(); };
+$("wbtn").onclick = () => { wrapT = !wrapT; try { localStorage.setItem("ln-wrap2", wrapT ? "1" : "0"); } catch (e) {} applyWrap(); };
 applyWrap();
 $("ibtn").onclick = () => { showImg = !showImg; try { localStorage.setItem("ln-img", showImg ? "1" : "0"); } catch (e) {} render(); };
 $("fbtn").onclick = () => { const f = $("filters"); f.hidden = !f.hidden; $("fbtn").setAttribute("aria-expanded", !f.hidden); };
