@@ -28,7 +28,7 @@ def roman(s):
         t += -v[a] if b in v and v[b] > v[a] else v[a]
     return t
 # タイトル末尾近くの巻数：数字（全角・半角・括弧つき）、ローマ数字、上中下
-VOL = re.compile(r"^(?P<base>.+?)[\s　]*(?:[（(](?P<p>\d+)[）)]|(?P<n>\d+)|(?P<r>[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ])|(?P<R>[IVXL]{1,6})|(?P<u>[上中下])|(?P<plus>＋|\+))(?=$|[\s　―～〜\-‐])(?P<sub>.*)$")
+VOL = re.compile(r"^(?P<base>.+?)[\s　]*(?:第(?P<d>\d+)(?:巻|章|部|幕|集|弾)|(?:Ep|EP|ep|Vol|VOL|vol|Lv|LV|No)\.?[\s　]*(?P<e>\d+)|#(?P<h>\d+)|[（(](?P<p>\d+)[）)]|(?<!\d)(?<!\d\.)(?P<n>\d+(?:\.\d)?)(?!\.\d)|(?P<r>[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ])|(?P<R>[IVXL]{1,6})|[（(<＜]?(?P<u>[上中下])[）)>＞]?|(?P<plus>＋|\+))(?=$|[\s　―～〜~\-‐「『（(【<＜、,:：]|\.(?!\d))(?P<sub>.*)$")
 
 def nfkc(s): return unicodedata.normalize("NFKC", s)
 KD = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9}
@@ -38,7 +38,7 @@ def kanji_num(k):
         a, b = k.split("十", 1)
         return (KD.get(a, 1) if a else 1) * 10 + (KD.get(b, 0) if b else 0)
     return KD.get(k)
-KVOL = re.compile(r"^(?P<base>.+?)[\s　]+(?P<k>[一二三四五六七八九十]{1,3})(?=$|[\s　])(?P<sub>.*)$")
+KVOL = re.compile(r"^(?P<base>.+?)[\s　]+(?P<k>[一二三四五六七八九十]{1,3})(?=$|[\s　、,～〜~（(])(?P<sub>.*)$")
 SHORT = re.compile(r"短編|断章[\s　]*[0-9０-９]")
 def key(s): return re.sub(r"[\s　・、。,.!?！？～〜―\-‐「」『』【】（）()\[\]]", "", nfkc(s)).lower()
 
@@ -49,7 +49,9 @@ def parse_title(t):
     m = VOL.match(nfkc(t0))
     if not m: return nfkc(t0), 1, False
     base = m["base"]
-    if m["p"] or m["n"]: v = int(m["p"] or m["n"])
+    if m["R"] and len(m["R"]) == 1 and re.search(r"[A-Za-z]$", base): return nfkc(t0), 1, False  # 「DAEMON X MACHINA」の X などは巻数ではない
+    if m["d"] or m["e"] or m["h"] or m["p"] or m["n"]:
+        x = float(m["d"] or m["e"] or m["h"] or m["p"] or m["n"]); v = int(x) if x == int(x) else x  # 「8.5」巻はそのまま
     elif m["r"]: v = ROMAN[m["r"]]
     elif m["R"]: v = roman(m["R"])
     elif m["u"]: v = {"上":1,"中":2,"下":3}[m["u"]]
@@ -134,6 +136,25 @@ def assign_series(rows):
         r["series"] = best
     return rows
 
+def number_volumes(rows):
+    """書名に巻数が入っているシリーズは、書名の数字をそのまま巻数にする。数字のない本は「他」（vol=None）。
+    ただしシリーズで最初に出た本に数字がなければ1巻とする（『イット』→『イット 2』の形）。
+    巻数の入っていないシリーズは、assign_series が数えた出た順の巻数のまま"""
+    by = {}
+    for r in rows:
+        if "series" in r: by.setdefault(r["series"]["id"], []).append(r)
+    for rs in by.values():
+        parsed = []
+        for r in rs:
+            t = re.sub(r"^【[^】]*】", "", REISSUE.sub("", nfkc(r["title"]))).strip()
+            _, v, numbered = parse_title(t)
+            parsed.append(v if numbered and v is not None else None)
+        if not any(v is not None for v in parsed): continue
+        first = min(range(len(rs)), key=lambda i: rs[i]["date"])
+        for i, r in enumerate(rs):
+            r["vol"] = parsed[i] if parsed[i] is not None else (1 if i == first else None)
+        rs[0]["series"]["numbered"] = True
+
 def main():
     books = [b for b in json.load(open(ROOT / "data/books.json")) if b["label"] not in EXCLUDE_LABEL]
     hist = [{"date": d, "label": l, "title": t, "author": a, "isbn": "", "note": ""} for d, l, t, a in load("data/history.json") or [] if l not in EXCLUDE_LABEL and not EDITION.search(t)]
@@ -152,6 +173,7 @@ def main():
     # 特装版など同時に出た別版は数えない（通常版と同じ巻）
     for b in books: b["edition"] = bool(EDITION.search(b["title"]))
     assign_series(hist + [b for b in books if not b["edition"]])
+    number_volumes(hist + [b for b in books if not b["edition"]])
     # ラノベニュースオンラインアワードの結果を、その月（前後1か月まで）の本の書名と照らし合わせる
     lnaw, unmatched = {}, []
     for art in (load("data/ln_award.json") or {}).values():
