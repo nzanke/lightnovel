@@ -109,7 +109,13 @@ def assign_series(rows):
         # 途中の一致を比べるときは、「～」で囲んだ説明的な副題と決まり文句を外す（外した所で文字列を区切る）
         tm = STOP.sub("|", tkey(re.sub(r"[～〜~][^～〜~]*[～〜~]?", "|", nfkc(r["title"]))))
         grams = {k for part in tm.split("|") for k in (part[j:j + 6] for j in range(len(part) - 5))}
+        # 漫画ランキングと同じく、末尾の巻数（と後ろの副題）を切り離した作品名が一致すれば、長さに関係なく同じシリーズ
+        base, _, _ = parse_title(re.sub(r"^【[^】]*】", "", REISSUE.sub("", nfkc(r["title"]))).strip())
+        bk = tkey(base)
         for sr in lst:
+            if bk and bk in sr["bases"]:
+                if 100 > bl: best, bl = sr, 100
+                continue
             l = cp(sr["rep"], t)
             pre = l >= min(5, len(sr["rep"]), len(t))
             # 頭5文字（短い書名は丸ごと）が一致するか、決まり文句以外の所で6文字続けて同じ部分がある（それまでのどの巻とでもよい）
@@ -117,9 +123,10 @@ def assign_series(rows):
             score = l if pre else 0.5
             if ok and score > bl: best, bl = sr, score
         if best is None:
-            best = {"rep": t, "titles": {}, "n": 0, "grams": set(), "id": f"{akey(r['author'])}|{t[:12]}", "name": r["title"], "label": r["label"], "author": r["author"], "first": r["date"]}
+            best = {"rep": t, "titles": {}, "n": 0, "grams": set(), "bases": set(), "id": f"{akey(r['author'])}|{t[:12]}", "name": r["title"], "label": r["label"], "author": r["author"], "first": r["date"]}
             lst.append(best)
         best["grams"] |= grams
+        if bk: best["bases"].add(bk)
         if t in best["titles"]:
             r["vol"] = best["titles"][t]; r["reissue"] = True
         else:
